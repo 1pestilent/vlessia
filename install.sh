@@ -2,7 +2,7 @@
 set -eu
 
 # Pinned package versions. Override with environment variables if needed.
-VLESSIA_VERSION="${VLESSIA_VERSION:-2.0.0}"
+VLESSIA_VERSION="${VLESSIA_VERSION:-2.0.1}"
 VLESSIA_RELEASE="${VLESSIA_RELEASE:-1}"
 VLESSIA_TAG="${VLESSIA_TAG:-v$VLESSIA_VERSION}"
 HAPP_VERSION="${HAPP_VERSION:-v1.0.0}"

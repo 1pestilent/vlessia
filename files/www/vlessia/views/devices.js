@@ -1,6 +1,6 @@
-import { esc } from '../utils.js?v=2.0.0-6';
-import { t, resultMessage } from '../i18n.js?v=2.0.0-6';
-import { icon } from '../icons.js?v=2.0.0-6';
+import { esc } from '../utils.js?v=2.0.0-7';
+import { t, resultMessage } from '../i18n.js?v=2.0.0-7';
+import { icon } from '../icons.js?v=2.0.0-7';
 
 const QUALITY_KEYS = {
 	excellent: 'Отличный сигнал',
@@ -15,7 +15,8 @@ export function mount(root, ctx) {
 	const direct = access.direct_macs || [];
 	const proxy = access.proxy_macs || [];
 	const blockedDevices = state.blocked_wifi || [];
-	const devices = (state.wifi_clients || []).slice().sort((a, b) => {
+	const blockedMacs = new Set(blockedDevices.map((device) => device.mac));
+	const devices = (state.wifi_clients || []).filter((device) => !blockedMacs.has(device.mac)).sort((a, b) => {
 		const an = String(a.name || a.ip || a.mac || '');
 		const bn = String(b.name || b.ip || b.mac || '');
 		return an.localeCompare(bn);
@@ -88,8 +89,9 @@ export function mount(root, ctx) {
 		? '<div class="device-list">' + devices.map(renderDevice).join('') + '</div>'
 		: '<p class="sub-empty">' + t('Нет активных устройств.') + '</p>';
 	const blockedContent = blockedDevices.length
-		? '<div class="device-section"><h3>' + t('Заблокированные') + '</h3>'
-			+ '<div class="card devices-card"><div class="device-list">' + blockedDevices.map(renderBlocked).join('') + '</div></div></div>'
+		? '<div class="blocked-section"><div class="card devices-card blocked-card">'
+			+ '<div class="device-section-head"><h3>' + t('Заблокированные') + '</h3><span class="blocked-count">' + blockedDevices.length + '</span></div>'
+			+ '<div class="device-list">' + blockedDevices.map(renderBlocked).join('') + '</div></div></div>'
 		: '';
 
 	root.innerHTML = '<div class="view-head">'

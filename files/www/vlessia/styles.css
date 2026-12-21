@@ -466,8 +466,11 @@ html[data-theme="dark"]{--dev-row-border:#30363d;--dev-icon-bg1:#172554;--dev-ic
 .detail-row:last-child{border-bottom:0}
 .detail-row span{color:var(--dev-meta);font-size:.85rem}
 .detail-row b{font-size:.9rem;text-align:right;word-break:break-all}
-.device-section{max-width:760px;margin:18px auto 0}
-.device-section h3{margin:0 4px 8px;font-size:.95rem}
+.blocked-section{max-width:760px;margin:18px auto 0}
+.blocked-card{padding-top:14px}
+.device-section-head{display:flex;align-items:center;gap:8px;margin:0 0 4px}
+.device-section-head h3{margin:0;font-size:.95rem}
+.blocked-count{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:var(--dev-row-border);color:var(--dev-toggle);font-size:.74rem;font-weight:700}
 .ban-device-name{font-weight:700;margin:-4px 0 12px;word-break:break-word}
 .ban-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}
 .ban-grid .btn{display:block;width:100%;box-sizing:border-box;margin:0;text-align:center}

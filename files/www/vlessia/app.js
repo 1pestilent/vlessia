@@ -1,13 +1,13 @@
-import { api } from './api.js?v=2.0.0-6';
-import { toast, openProgress } from './ui.js?v=2.0.0-6';
-import { renderHeader } from './header.js?v=2.0.0-6';
-import { t, getLang } from './i18n.js?v=2.0.0-6';
-import { initTheme } from './theme.js?v=2.0.0-6';
-import * as dashboard from './views/dashboard.js?v=2.0.0-6';
-import * as routing from './views/routing.js?v=2.0.0-6';
-import * as settings from './views/settings.js?v=2.0.0-6';
-import * as diagnostics from './views/diagnostics.js?v=2.0.0-6';
-import * as devices from './views/devices.js?v=2.0.0-6';
+import { api } from './api.js?v=2.0.0-7';
+import { toast, openProgress } from './ui.js?v=2.0.0-7';
+import { renderHeader } from './header.js?v=2.0.0-7';
+import { t, getLang } from './i18n.js?v=2.0.0-7';
+import { initTheme } from './theme.js?v=2.0.0-7';
+import * as dashboard from './views/dashboard.js?v=2.0.0-7';
+import * as routing from './views/routing.js?v=2.0.0-7';
+import * as settings from './views/settings.js?v=2.0.0-7';
+import * as diagnostics from './views/diagnostics.js?v=2.0.0-7';
+import * as devices from './views/devices.js?v=2.0.0-7';
 
 initTheme();
 

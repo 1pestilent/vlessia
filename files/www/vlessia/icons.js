@@ -13,6 +13,7 @@ const paths = {
 	wifi: '<path d="M5 12.5a10 10 0 0 1 14 0"/><path d="M8.5 16a5.5 5.5 0 0 1 7 0"/><circle cx="12" cy="19" r="1"/>',
 	wifiOff: '<path d="M3 3l18 18"/><path d="M8.5 16a5.5 5.5 0 0 1 7 0"/><path d="M5 12.5a10 10 0 0 1 3-2.2"/><path d="M16 10.3a10 10 0 0 1 3 2.2"/><circle cx="12" cy="19" r="1"/>',
 	edit: '<path d="M4 20h4L18.5 9.5a2.1 2.1 0 0 0-3-3L5 17v3Z"/><path d="m13.5 6.5 4 4"/>',
+	ban: '<circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8"/>',
 	logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/>'
 };
 

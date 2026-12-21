@@ -2285,11 +2285,16 @@ if (action == 'ban_wifi') {
 	let iface = find_wifi_iface(mac);
 	if (!length(iface))
 		finish('Устройство не найдено в Wi-Fi сети.', 'error');
-	let payload = '{"addr":"' + mac + '","reason":5,"deauth":true,"ban_time":300000}';
+	let minutes = int(form.minutes || 5);
+	if (minutes < 1)
+		minutes = 5;
+	if (minutes > 1440)
+		minutes = 1440;
+	let payload = '{"addr":"' + mac + '","reason":5,"deauth":true,"ban_time":' + (minutes * 60000) + '}';
 	let out = run('ubus call hostapd.' + iface + ' del_client ' + sh_quote(payload) + ' 2>&1');
 	if (match(out, /Command failed|Not found|Invalid|error/i) && !match(out, /success/i))
 		finish('Не удалось забанить устройство.', 'error');
-	finish('Устройство забанено на 5 минут.', 'ok');
+	finish('Устройство забанено.', 'ok');
 	exit(0);
 }
 

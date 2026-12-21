@@ -1,6 +1,6 @@
-import { esc } from '../utils.js?v=2.0.0-5';
-import { t, resultMessage } from '../i18n.js?v=2.0.0-5';
-import { icon } from '../icons.js?v=2.0.0-5';
+import { esc } from '../utils.js?v=2.0.0-6';
+import { t, resultMessage } from '../i18n.js?v=2.0.0-6';
+import { icon } from '../icons.js?v=2.0.0-6';
 
 const QUALITY_KEYS = {
 	excellent: 'Отличный сигнал',
@@ -20,7 +20,9 @@ export function mount(root, ctx) {
 		const bn = String(b.name || b.ip || b.mac || '');
 		return an.localeCompare(bn);
 	});
+	const allDevices = devices.concat(blockedDevices);
 	let renameMac = '';
+	let banMac = '';
 
 	function usesVpn(mac) {
 		if (access.mode === 'listed_only')
@@ -50,23 +52,24 @@ export function mount(root, ctx) {
 		return device.name || device.ip || t('Устройство без имени');
 	}
 
+	function renderName(device, name) {
+		return '<div class="device-name-row"><div class="device-name">' + esc(name) + '</div>'
+			+ '<button class="icon-btn name-edit" type="button" data-rename-mac="' + esc(device.mac) + '" title="' + t('Переименовать') + '" aria-label="' + esc(t('Переименовать') + ' — ' + name) + '">' + icon('edit') + '</button></div>';
+	}
+
 	function renderDevice(device) {
 		const name = deviceTitle(device);
 		const meta = device.ip || '';
 		const vpn = usesVpn(device.mac);
 		return '<div class="device-row">'
-			+ '<div class="device-icon-wrap"><div class="device-icon">' + icon('wifi') + '</div>' + signalBars(device) + '</div>'
-			+ '<div class="device-copy"><div class="device-name">' + esc(name) + '</div>'
+			+ '<div class="device-signal">' + signalBars(device) + '</div>'
+			+ '<div class="device-copy">' + renderName(device, name)
 			+ '<div class="device-meta">' + esc(meta) + '</div></div>'
 			+ '<div class="device-actions">'
 			+ '<div class="device-vpn"><span>' + t('VPN') + '</span>'
 			+ '<button class="switch' + (vpn ? ' on' : '') + '" type="button" data-vpn-mac="' + esc(device.mac) + '" role="switch" aria-checked="' + (vpn ? 'true' : 'false') + '" aria-label="' + esc(t('Использовать VPN') + ' — ' + name) + '"><span class="switch-thumb"></span></button></div>'
 			+ '<button class="icon-btn info-btn" type="button" data-info-mac="' + esc(device.mac) + '" title="' + t('Подробности') + '" aria-label="' + esc(t('Подробности') + ' — ' + name) + '">!</button>'
-			+ '<button class="icon-btn" type="button" data-rename-mac="' + esc(device.mac) + '" title="' + t('Переименовать') + '" aria-label="' + esc(t('Переименовать') + ' — ' + name) + '">' + icon('edit') + '</button>'
-			+ '</div>'
-			+ '<div class="device-ban-actions">'
-			+ '<button class="btn secondary small" type="button" data-ban-wifi-mac="' + esc(device.mac) + '">' + t('Забанить на 5 минут') + '</button>'
-			+ '<button class="btn danger small" type="button" data-block-wifi-mac="' + esc(device.mac) + '">' + t('Запретить навсегда') + '</button>'
+			+ '<button class="icon-btn" type="button" data-ban-mac="' + esc(device.mac) + '" title="' + t('Забанить') + '" aria-label="' + esc(t('Забанить') + ' — ' + name) + '">' + icon('ban') + '</button>'
 			+ '</div></div>';
 	}
 
@@ -74,8 +77,8 @@ export function mount(root, ctx) {
 		const name = deviceTitle(device);
 		const meta = [device.ip, device.mac].filter(Boolean).join(' · ');
 		return '<div class="device-row blocked-row">'
-			+ '<div class="device-icon-wrap"><div class="device-icon blocked-icon">' + icon('wifiOff') + '</div></div>'
-			+ '<div class="device-copy"><div class="device-name">' + esc(name) + '</div>'
+			+ '<div class="device-icon-wrap"><div class="device-icon blocked-icon">' + icon('ban') + '</div></div>'
+			+ '<div class="device-copy">' + renderName(device, name)
 			+ '<div class="device-meta">' + esc(meta) + '</div></div>'
 			+ '<div class="device-actions"><button class="btn secondary small" type="button" data-unblock-wifi-mac="' + esc(device.mac) + '">' + t('Разблокировать') + '</button></div>'
 			+ '</div>';
@@ -105,25 +108,40 @@ export function mount(root, ctx) {
 		+ '<label>' + t('Имя устройства') + '<input id="renameInput" type="text" maxlength="48" autocomplete="off"></label>'
 		+ '<div class="modal-actions"><button class="btn" type="submit">' + t('Сохранить') + '</button>'
 		+ '<button class="btn secondary" type="button" id="renameCancel">' + t('Отмена') + '</button></div>'
-		+ '</div></form></dialog>';
+		+ '</div></form></dialog>'
+		+ '<dialog class="modal" id="banDialog"><div class="modal-body">'
+		+ '<h3>' + t('Забанить устройство') + '</h3>'
+		+ '<div class="ban-device-name" id="banName"></div>'
+		+ '<div class="ban-grid">'
+		+ '<button class="btn secondary" type="button" data-ban-minutes="5">' + t('5 минут') + '</button>'
+		+ '<button class="btn secondary" type="button" data-ban-minutes="30">' + t('30 минут') + '</button>'
+		+ '<button class="btn secondary" type="button" data-ban-minutes="60">' + t('1 час') + '</button>'
+		+ '<button class="btn danger" type="button" data-ban-permanent="1">' + t('Навсегда') + '</button>'
+		+ '</div>'
+		+ '<div class="modal-actions"><button class="btn secondary" type="button" id="banCancel">' + t('Отмена') + '</button></div>'
+		+ '</div></dialog>';
 
 	const detailsDialog = root.querySelector('#detailsDialog');
 	const detailsList = root.querySelector('#detailsList');
 	const detailsTitle = root.querySelector('#detailsTitle');
 	const renameDialog = root.querySelector('#renameDialog');
-	const input = root.querySelector('#renameInput');
+	const renameInput = root.querySelector('#renameInput');
+	const banDialog = root.querySelector('#banDialog');
+	const banName = root.querySelector('#banName');
 
 	root.querySelector('#backBtn').addEventListener('click', () => ctx.navigate(''));
 	root.querySelector('#detailsClose').addEventListener('click', () => detailsDialog.close());
 	root.querySelector('#renameCancel').addEventListener('click', () => renameDialog.close());
+	root.querySelector('#banCancel').addEventListener('click', () => banDialog.close());
 	renameDialog.addEventListener('close', () => { renameMac = ''; });
+	banDialog.addEventListener('close', () => { banMac = ''; });
 
 	root.querySelector('#renameForm').addEventListener('submit', async (event) => {
 		event.preventDefault();
 		const mac = renameMac;
 		if (!mac)
 			return;
-		const res = await ctx.request('set_device_name', { mac, name: input.value });
+		const res = await ctx.request('set_device_name', { mac, name: renameInput.value });
 		if (res && res.authed === false)
 			return;
 		if (!res || !res.ok) {
@@ -159,12 +177,12 @@ export function mount(root, ctx) {
 		const renameButton = event.target.closest('[data-rename-mac]');
 		if (renameButton) {
 			const mac = renameButton.getAttribute('data-rename-mac');
-			const device = devices.find((item) => item.mac === mac);
+			const device = allDevices.find((item) => item.mac === mac);
 			renameMac = mac;
-			input.value = device ? (device.custom_name || device.name || '') : '';
+			renameInput.value = device ? (device.custom_name || device.name || '') : '';
 			renameDialog.showModal();
-			input.focus();
-			input.select();
+			renameInput.focus();
+			renameInput.select();
 			return;
 		}
 
@@ -185,34 +203,46 @@ export function mount(root, ctx) {
 			return;
 		}
 
-		const banButton = event.target.closest('[data-ban-wifi-mac]');
-		if (banButton && !banButton.disabled) {
-			banButton.disabled = true;
-			const mac = banButton.getAttribute('data-ban-wifi-mac');
-			const res = await ctx.request('ban_wifi', { mac });
+		const banButton = event.target.closest('[data-ban-mac]');
+		if (banButton) {
+			const mac = banButton.getAttribute('data-ban-mac');
+			const device = devices.find((item) => item.mac === mac);
+			if (!device)
+				return;
+			banMac = mac;
+			banName.textContent = deviceTitle(device);
+			banDialog.showModal();
+			return;
+		}
+
+		const banMinutesButton = event.target.closest('[data-ban-minutes]');
+		if (banMinutesButton && !banMinutesButton.disabled) {
+			banMinutesButton.disabled = true;
+			const res = await ctx.request('ban_wifi', { mac: banMac, minutes: banMinutesButton.getAttribute('data-ban-minutes') });
 			if (res && res.authed === false)
 				return;
 			if (!res || !res.ok) {
 				ctx.toast(resultMessage(res), 'error');
-				banButton.disabled = false;
+				banMinutesButton.disabled = false;
 				return;
 			}
+			banDialog.close();
 			await ctx.refresh();
 			return;
 		}
 
-		const blockButton = event.target.closest('[data-block-wifi-mac]');
-		if (blockButton && !blockButton.disabled) {
-			blockButton.disabled = true;
-			const mac = blockButton.getAttribute('data-block-wifi-mac');
-			const res = await ctx.request('block_wifi', { mac });
+		const banPermanentButton = event.target.closest('[data-ban-permanent]');
+		if (banPermanentButton && !banPermanentButton.disabled) {
+			banPermanentButton.disabled = true;
+			const res = await ctx.request('block_wifi', { mac: banMac });
 			if (res && res.authed === false)
 				return;
 			if (!res || !res.ok) {
 				ctx.toast(resultMessage(res), 'error');
-				blockButton.disabled = false;
+				banPermanentButton.disabled = false;
 				return;
 			}
+			banDialog.close();
 			await ctx.refresh();
 			return;
 		}

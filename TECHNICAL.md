@@ -57,7 +57,7 @@ The **Devices** page lists associated Wi-Fi clients from `iwinfo <iface> assocli
 
 When a device is excluded from a disabled policy, the page switches to `except_listed` and adds the MAC there. Turning the last exclusion off restores `disabled`.
 
-Temporary ban uses `hostapd.<iface>.del_client` with `ban_time=300000` (5 minutes). The device cannot reconnect until the ban expires.
+Temporary ban uses `hostapd.<iface>.del_client` with `ban_time=minutes * 60000` (5, 30 or 60 minutes in the panel). The device cannot reconnect until the ban expires.
 
 Permanent block stores MACs in `vlessia.main.blocked_wifi_macs` and bans them through hostapd on every AP without restarting Wi-Fi. Bans are re-applied by `/etc/init.d/vlessia` at boot and by a daily cron job; unblocking clears the hostapd ban. No Wi-Fi reload or MAC-filter change is performed.
 

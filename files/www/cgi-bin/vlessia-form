@@ -474,7 +474,7 @@ function render_login(msg) {
 	let m = length(msg) ? '<div class="msg error">' + esc(msg) + '</div>' : '';
 	let body = '<div class="card">' + m
 		+ '<form method="post" action="/cgi-bin/vlessia-form" autocomplete="on">'
-		+ '<label for="username">Пользователь <input id="username" type="text" name="username" value="root" autocomplete="username" readonly></label>'
+		+ '<label for="username">Имя пользователя <input id="username" type="text" name="username" value="root" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>'
 		+ '<label for="password">Пароль <input id="password" type="password" name="password" required autofocus autocomplete="current-password"></label>'
 		+ '<button class="btn" name="action" value="login">Войти</button>'
 		+ '</form><p class="note">После входа браузер запоминает сессию на 30 дней. Сама панель пароль не хранит, но менеджер паролей браузера может его сохранить. На роутере сессия живёт в RAM и сбрасывается при перезагрузке.</p></div>';
@@ -1734,23 +1734,30 @@ let authed = session_valid(token);
 
 if (action == 'login') {
 	let want_json = (form.format == 'json');
+	let username = trim(form.username || 'root');
 	let password = form.password || '';
+	if (!length(username))
+		username = 'root';
+	if (!match(username, /^[A-Za-z_][A-Za-z0-9_.-]{0,31}$/) || (username != 'root' && trim(run('id -u ' + sh_quote(username) + ' 2>/dev/null')) != '0')) {
+		if (want_json) respond_json({ ok: false, authed: false, message: 'Вход разрешён только администратору.' });
+		render_login('Вход разрешён только администратору.');
+	}
 	if (!length(password)) {
-		if (want_json) respond_json({ ok: false, authed: false, message: 'Введите пароль пользователя root.' });
-		render_login('Введите пароль пользователя root.');
+		if (want_json) respond_json({ ok: false, authed: false, message: 'Введите пароль.' });
+		render_login('Введите пароль.');
 	}
 	let conn = connect();
 	let session = null;
 	if (conn) {
 		try {
-			session = conn.call('session', 'login', { username: 'root', password: password });
+			session = conn.call('session', 'login', { username: username, password: password });
 		} catch (e) {
 			session = null;
 		}
 	}
 	if (!session) {
-		if (want_json) respond_json({ ok: false, authed: false, message: 'Неверный пароль пользователя root.' });
-		render_login('Неверный пароль пользователя root.');
+		if (want_json) respond_json({ ok: false, authed: false, message: 'Неверное имя пользователя или пароль.' });
+		render_login('Неверное имя пользователя или пароль.');
 	}
 	let new_token = create_session();
 	if (want_json) respond_json_login({ ok: true, authed: true }, new_token);

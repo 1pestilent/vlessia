@@ -8,6 +8,8 @@ const en = {
 	'Войти': 'Sign in',
 	'Вход…': 'Signing in…',
 	'Неверный пароль.': 'Incorrect password.',
+	'Имя пользователя': 'Username',
+	'Неверное имя пользователя или пароль.': 'Incorrect username or password.',
 	'Не удалось загрузить состояние панели.': 'Failed to load panel state.',
 	'Сессия истекла. Войдите снова.': 'Session expired. Sign in again.',
 	'Настройки': 'Settings',

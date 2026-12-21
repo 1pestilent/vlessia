@@ -1,14 +1,14 @@
-import { api } from './api.js?v=2.0.1';
-import { toast, openProgress } from './ui.js?v=2.0.1';
-import { renderHeader } from './header.js?v=2.0.1';
-import { t, getLang } from './i18n.js?v=2.0.1';
-import { initTheme } from './theme.js?v=2.0.1';
-import * as dashboard from './views/dashboard.js?v=2.0.1';
-import * as routing from './views/routing.js?v=2.0.1';
-import * as wifi from './views/wifi.js?v=2.0.1';
-import * as settings from './views/settings.js?v=2.0.1';
-import * as diagnostics from './views/diagnostics.js?v=2.0.1';
-import * as devices from './views/devices.js?v=2.0.1';
+import { api } from './api.js?v=2.0.1-1';
+import { toast, openProgress } from './ui.js?v=2.0.1-1';
+import { renderHeader } from './header.js?v=2.0.1-1';
+import { t, getLang } from './i18n.js?v=2.0.1-1';
+import { initTheme } from './theme.js?v=2.0.1-1';
+import * as dashboard from './views/dashboard.js?v=2.0.1-1';
+import * as routing from './views/routing.js?v=2.0.1-1';
+import * as wifi from './views/wifi.js?v=2.0.1-1';
+import * as settings from './views/settings.js?v=2.0.1-1';
+import * as diagnostics from './views/diagnostics.js?v=2.0.1-1';
+import * as devices from './views/devices.js?v=2.0.1-1';
 
 initTheme();
 
@@ -54,7 +54,9 @@ function showLogin(message = '') {
 		+ '<h2>' + t('Вход в панель') + '</h2>'
 		+ error
 		+ '<form id="loginForm" autocomplete="off">'
-		+ '<label>' + t('Пароль пользователя root')
+		+ '<label>' + t('Имя пользователя')
+		+ '<input type="text" name="username" value="root" required autocomplete="username" autocapitalize="none" spellcheck="false"></label>'
+		+ '<label>' + t('Пароль')
 		+ '<input type="password" name="password" required autofocus autocomplete="current-password"></label>'
 		+ '<button class="btn" type="submit">' + t('Войти') + '</button>'
 		+ '</form></div>';
@@ -63,14 +65,15 @@ function showLogin(message = '') {
 	form.addEventListener('submit', async (event) => {
 		event.preventDefault();
 		const button = form.querySelector('button[type="submit"]');
+		const username = form.username.value.trim() || 'root';
 		const password = form.password.value;
 		button.disabled = true;
 		button.textContent = t('Вход…');
-		const res = await api('login', { username: 'root', password });
+		const res = await api('login', { username, password });
 		if (!res.ok) {
 			button.disabled = false;
 			button.textContent = t('Войти');
-			toast(getLang() === 'ru' && res.message ? res.message : t('Неверный пароль.'), 'error');
+			toast(getLang() === 'ru' && res.message ? res.message : t('Неверное имя пользователя или пароль.'), 'error');
 			return;
 		}
 		await refresh();

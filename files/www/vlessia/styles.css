@@ -471,6 +471,15 @@ html[data-theme="dark"]{--dev-row-border:#30363d;--dev-icon-bg1:#172554;--dev-ic
 .device-section-head{display:flex;align-items:center;gap:8px;margin:0 0 4px}
 .device-section-head h3{margin:0;font-size:.95rem}
 .blocked-count{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:var(--dev-row-border);color:var(--dev-toggle);font-size:.74rem;font-weight:700}
+.wifi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;max-width:760px;margin:16px auto}
+.wifi-card{margin:0;padding:16px 18px}
+.wifi-card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:6px}
+.wifi-card-head h3{margin:0;font-size:1rem}
+.wifi-enabled{display:flex;align-items:center;gap:8px;margin:0;font-size:.82rem;font-weight:600;color:var(--dev-toggle)}
+.wifi-card label{margin:10px 0}
+.wifi-actions{max-width:760px;margin:16px auto;display:flex;justify-content:flex-end}
+.wifi-actions .btn{margin:0}
+.wifi-warning{color:var(--dev-danger);font-weight:600;line-height:1.4;margin:0 0 6px}
 .ban-device-name{font-weight:700;margin:-4px 0 12px;word-break:break-word}
 .ban-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}
 .ban-grid .btn{display:block;width:100%;box-sizing:border-box;margin:0;text-align:center}

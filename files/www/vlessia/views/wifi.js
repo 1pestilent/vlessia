@@ -1,0 +1,110 @@
+import { esc } from '../utils.js?v=2.0.0-8';
+import { t, resultMessage } from '../i18n.js?v=2.0.0-8';
+
+const CHANNELS = {
+	'2.4': ['auto', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13'],
+	'5': ['auto', '36', '40', '44', '48', '52', '56', '60', '64', '100', '104', '108', '112', '116', '120', '124', '128', '132', '136', '140', '144', '149', '153', '157', '161', '165']
+};
+
+export function mount(root, ctx) {
+	const bands = ctx.state.wifi || [];
+	let pending = [];
+
+	function bandTitle(band) {
+		return band.band ? band.band + ' ' + t('ГГц') : t('Wi-Fi');
+	}
+
+	function channelOptions(band) {
+		let values = (CHANNELS[band.band] || ['auto']).slice();
+		const current = band.channel || 'auto';
+		if (values.indexOf(current) < 0)
+			values.push(current);
+		return values.map((value) => '<option value="' + esc(value) + '"'
+			+ (value === current ? ' selected' : '') + '>'
+			+ (value === 'auto' ? t('Авто') : esc(value)) + '</option>').join('');
+	}
+
+	function renderBand(band) {
+		const title = bandTitle(band);
+		return '<div class="card wifi-card" data-wifi-card="' + esc(band.id) + '">'
+			+ '<div class="wifi-card-head"><h3>' + esc(title) + '</h3>'
+			+ '<label class="wifi-enabled"><span>' + t('Включено') + '</span>'
+			+ '<button class="switch' + (band.enabled ? ' on' : '') + '" type="button" data-wifi-enabled role="switch" aria-checked="' + (band.enabled ? 'true' : 'false') + '" aria-label="' + esc(t('Включено') + ' — ' + title) + '"><span class="switch-thumb"></span></button></label></div>'
+			+ '<label>' + t('SSID') + '<input type="text" data-wifi-ssid maxlength="32" autocomplete="off" value="' + esc(band.ssid) + '"></label>'
+			+ '<label>' + t('Пароль') + '<input type="password" data-wifi-key maxlength="63" autocomplete="new-password" value="' + esc(band.key) + '"></label>'
+			+ '<label>' + t('Канал') + '<select data-wifi-channel>' + channelOptions(band) + '</select></label>'
+			+ '</div>';
+	}
+
+	const content = bands.length
+		? '<div class="wifi-grid">' + bands.map(renderBand).join('') + '</div>'
+			+ '<div class="wifi-actions"><button class="btn" type="button" id="wifiSave">' + t('Сохранить настройки') + '</button></div>'
+		: '<div class="card devices-card"><p class="sub-empty">' + t('Wi-Fi не найден.') + '</p></div>';
+
+	root.innerHTML = '<div class="view-head">'
+		+ '<button class="btn secondary small" type="button" id="backBtn">' + t('← Назад в панель') + '</button>'
+		+ '<h2>' + t('Wi-Fi') + '</h2></div>'
+		+ content
+		+ '<dialog class="modal" id="wifiApplyDialog"><div class="modal-body">'
+		+ '<h3>' + t('Применить настройки Wi-Fi?') + '</h3>'
+		+ '<p class="wifi-warning">' + t('Wi-Fi будет перезапущен. Все подключённые устройства отключатся.') + '</p>'
+		+ '<div class="modal-actions"><button class="btn danger" type="button" id="wifiApplyConfirm">' + t('Применить и перезапустить Wi-Fi') + '</button>'
+		+ '<button class="btn secondary" type="button" id="wifiApplyCancel">' + t('Отмена') + '</button></div>'
+		+ '</div></dialog>';
+
+	const applyDialog = root.querySelector('#wifiApplyDialog');
+	const saveButton = root.querySelector('#wifiSave');
+
+	root.querySelector('#backBtn').addEventListener('click', () => ctx.navigate(''));
+	if (saveButton) {
+		saveButton.addEventListener('click', () => {
+			pending = Array.from(root.querySelectorAll('[data-wifi-card]')).map((card) => ({
+				id: card.getAttribute('data-wifi-card'),
+				ssid: card.querySelector('[data-wifi-ssid]').value,
+				key: card.querySelector('[data-wifi-key]').value,
+				channel: card.querySelector('[data-wifi-channel]').value,
+				enabled: card.querySelector('[data-wifi-enabled]').getAttribute('aria-checked') === 'true'
+			}));
+			const changed = pending.some((band, index) => {
+				const old = bands[index] || {};
+				return band.ssid !== (old.ssid || '')
+					|| band.key !== (old.key || '')
+					|| band.channel !== (old.channel || 'auto')
+					|| band.enabled !== !!old.enabled;
+			});
+			if (!changed) {
+				ctx.toast(t('Настройки Wi-Fi не изменились.'), 'ok');
+				return;
+			}
+			applyDialog.showModal();
+		});
+	}
+
+	root.querySelector('#wifiApplyCancel').addEventListener('click', () => applyDialog.close());
+	root.querySelector('#wifiApplyConfirm').addEventListener('click', async (event) => {
+		const button = event.currentTarget;
+		if (button.disabled)
+			return;
+		button.disabled = true;
+		const res = await ctx.request('set_wifi', { bands: JSON.stringify(pending) });
+		if (res && res.authed === false)
+			return;
+		if (!res || !res.ok) {
+			ctx.toast(resultMessage(res), 'error');
+			button.disabled = false;
+			return;
+		}
+		button.disabled = false;
+		applyDialog.close();
+		ctx.toast(t('Настройки Wi-Fi сохранены. Wi-Fi перезапускается.'), 'ok');
+	});
+
+	root.addEventListener('click', (event) => {
+		const button = event.target.closest('[data-wifi-enabled]');
+		if (!button)
+			return;
+		const on = button.getAttribute('aria-checked') === 'true';
+		button.setAttribute('aria-checked', on ? 'false' : 'true');
+		button.classList.toggle('on', !on);
+	});
+}

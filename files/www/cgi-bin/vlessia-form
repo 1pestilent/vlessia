@@ -917,6 +917,39 @@ function get_wifi_clients() {
 	return clients;
 }
 
+function get_wifi_settings() {
+	let result = [];
+	let seen = {};
+	let raw = trim(run("uci -q show wireless 2>/dev/null | sed -n 's/^wireless\\.\\([^.]*\\)=wifi-iface$/\\1/p'"));
+	for (let sid in split(raw, '\n')) {
+		let id = trim(sid);
+		if (!match(id, /^[A-Za-z0-9_]+$/))
+			continue;
+		if (trim(run('uci -q get wireless.' + id + '.mode 2>/dev/null')) != 'ap')
+			continue;
+		let radio = trim(run('uci -q get wireless.' + id + '.device 2>/dev/null'));
+		if (!match(radio, /^[A-Za-z0-9_]+$/) || (radio in seen))
+			continue;
+		seen[radio] = true;
+		let band_raw = trim(run('uci -q get wireless.' + radio + '.band 2>/dev/null'));
+		let band = band_raw == '2g' ? '2.4' : band_raw == '5g' ? '5' : band_raw == '6g' ? '6' : band_raw;
+		let disabled = trim(run('uci -q get wireless.' + radio + '.disabled 2>/dev/null'));
+		let channel = trim(run('uci -q get wireless.' + radio + '.channel 2>/dev/null'));
+		if (!length(channel))
+			channel = 'auto';
+		push(result, {
+			id: id,
+			radio: radio,
+			band: band,
+			ssid: trim(run('uci -q get wireless.' + id + '.ssid 2>/dev/null')),
+			key: trim(run('uci -q get wireless.' + id + '.key 2>/dev/null')),
+			channel: channel,
+			enabled: !(disabled == '1' || disabled == 'true' || disabled == 'yes')
+		});
+	}
+	return result;
+}
+
 function find_wifi_iface(mac) {
 	for (let iface in get_wifi_interfaces()) {
 		let assoc = run('iwinfo ' + iface + ' assoclist 2>/dev/null');
@@ -1722,6 +1755,7 @@ if (action == 'state') {
 		nodes: nodes,
 		devices: get_lan_devices(),
 		wifi_clients: get_wifi_clients(),
+		wifi: get_wifi_settings(),
 		blocked_wifi: get_blocked_wifi_devices(),
 		access: {
 			mode: trim(run('uci -q get homeproxy.control.lan_proxy_mode 2>/dev/null')) || 'disabled',
@@ -2295,6 +2329,76 @@ if (action == 'ban_wifi') {
 	if (match(out, /Command failed|Not found|Invalid|error/i) && !match(out, /success/i))
 		finish('Не удалось забанить устройство.', 'error');
 	finish('Устройство забанено.', 'ok');
+	exit(0);
+}
+
+if (action == 'set_wifi') {
+	let bands = [];
+	try {
+		bands = json(form.bands || '[]');
+	} catch (e) {
+		bands = [];
+	}
+	if (!bands || !length(bands))
+		finish('Некорректные настройки Wi-Fi.', 'error');
+	let updates = [];
+	let seen = {};
+	for (let band in bands) {
+		let id = trim(band.id || '');
+		if (!match(id, /^[A-Za-z0-9_]+$/) || (id in seen))
+			finish('Некорректное Wi-Fi-устройство.', 'error');
+		seen[id] = true;
+		if (trim(run('uci -q get wireless.' + id + '.mode 2>/dev/null')) != 'ap')
+			finish('Некорректное Wi-Fi-устройство.', 'error');
+		let radio = trim(run('uci -q get wireless.' + id + '.device 2>/dev/null'));
+		if (!match(radio, /^[A-Za-z0-9_]+$/))
+			finish('Некорректное Wi-Fi-радио.', 'error');
+		let ssid = band.ssid || '';
+		ssid = trim(replace(replace(ssid, '\r', ' '), '\n', ' '));
+		if (!length(ssid) || length(ssid) > 32)
+			finish('SSID должен быть от 1 до 32 символов.', 'error');
+		let key = band.key || '';
+		let encryption = trim(run('uci -q get wireless.' + id + '.encryption 2>/dev/null'));
+		if (encryption != 'none' && (length(key) < 8 || length(key) > 63))
+			finish('Пароль Wi-Fi должен быть от 8 до 63 символов.', 'error');
+		let channel = band.channel || 'auto';
+		if (channel != 'auto') {
+			if (!match(channel, /^[0-9]{1,3}$/))
+				finish('Некорректный канал Wi-Fi.', 'error');
+			let ch = int(channel);
+			if (ch < 1 || ch > 196)
+				finish('Некорректный канал Wi-Fi.', 'error');
+		}
+		let enabled = (band.enabled == true || band.enabled == '1' || band.enabled == 'true');
+		push(updates, { id: id, radio: radio, ssid: ssid, key: key, channel: channel, enabled: enabled });
+	}
+	let changed = false;
+	for (let update in updates) {
+		let old_ssid = trim(run('uci -q get wireless.' + update.id + '.ssid 2>/dev/null'));
+		let old_key = trim(run('uci -q get wireless.' + update.id + '.key 2>/dev/null'));
+		let old_channel = trim(run('uci -q get wireless.' + update.radio + '.channel 2>/dev/null'));
+		if (!length(old_channel))
+			old_channel = 'auto';
+		let old_disabled = trim(run('uci -q get wireless.' + update.radio + '.disabled 2>/dev/null'));
+		let old_enabled = !(old_disabled == '1' || old_disabled == 'true' || old_disabled == 'yes');
+		if (old_ssid != update.ssid || old_key != update.key || old_channel != update.channel || old_enabled != update.enabled)
+			changed = true;
+	}
+	if (!changed) {
+		finish('Настройки Wi-Fi не изменились.', 'ok');
+		exit(0);
+	}
+	for (let update in updates) {
+		run('uci -q set wireless.' + update.id + '.ssid=' + sh_quote(update.ssid) + ' 2>&1');
+		run('uci -q set wireless.' + update.id + '.key=' + sh_quote(update.key) + ' 2>&1');
+		run('uci -q set wireless.' + update.radio + '.channel=' + sh_quote(update.channel) + ' 2>&1');
+		run('uci -q set wireless.' + update.radio + '.disabled=' + (update.enabled ? '0' : '1') + ' 2>&1');
+	}
+	let out = trim(run('uci commit wireless 2>&1'));
+	if (length(out))
+		finish('Не удалось сохранить настройки Wi-Fi.', 'error');
+	run('/sbin/wifi reload >/dev/null 2>&1');
+	finish('Настройки Wi-Fi сохранены. Wi-Fi перезапускается.', 'ok');
 	exit(0);
 }
 

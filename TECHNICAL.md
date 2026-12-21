@@ -61,6 +61,10 @@ Temporary ban uses `hostapd.<iface>.del_client` with `ban_time=minutes * 60000` 
 
 Permanent block stores MACs in `vlessia.main.blocked_wifi_macs` and bans them through hostapd on every AP without restarting Wi-Fi. Bans are re-applied by `/etc/init.d/vlessia` at boot and by a daily cron job; unblocking clears the hostapd ban. No Wi-Fi reload or MAC-filter change is performed.
 
+## Wi-Fi settings
+
+The **Wi-Fi** page reads AP and radio sections from `/etc/config/wireless`. Saving changes writes the AP `ssid`/`key` and the radio `channel`/`disabled` options, commits `wireless`, and runs `/sbin/wifi reload`. The page asks for confirmation because the radio restart disconnects all Wi-Fi clients. No reload is performed when the submitted values match the current configuration.
+
 
 ### LuCI
 

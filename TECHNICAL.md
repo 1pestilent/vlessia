@@ -57,8 +57,6 @@ The **Devices** page lists associated Wi-Fi clients from `iwinfo <iface> assocli
 
 When a device is excluded from a disabled policy, the page switches to `except_listed` and adds the MAC there. Turning the last exclusion off restores `disabled`.
 
-Internet blocking stores MACs in `vlessia.main.blocked_macs`. `/root/vlessia-device-block.sh` generates `/etc/nftables.d/90-vlessia-devices.nft`, which adds a raw prerouting chain that drops blocked devices' traffic except for the router address and DHCP broadcasts. `/etc/init.d/firewall restart` applies the chain.
-
 The disconnect action uses the `hostapd.<iface>.del_client` ubus method. It disconnects the client without a ban; the client may reconnect later.
 
 

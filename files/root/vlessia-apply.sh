@@ -226,16 +226,5 @@ if [ "$NEED_UHTTPD_RESTART" = "1" ]; then
     log "uhttpd restarted"
 fi
 
-BLOCK_FILE=/etc/nftables.d/90-vlessia-devices.nft
-BLOCK_BEFORE=$(md5sum "$BLOCK_FILE" 2>/dev/null)
-if [ -x /root/vlessia-device-block.sh ]; then
-    /root/vlessia-device-block.sh >/dev/null 2>&1
-fi
-BLOCK_AFTER=$(md5sum "$BLOCK_FILE" 2>/dev/null)
-if [ "$BLOCK_BEFORE" != "$BLOCK_AFTER" ]; then
-    /etc/init.d/firewall restart >/dev/null 2>&1
-    log "device block rules updated"
-fi
-
 logger -t vlessia "configuration applied"
 exit 0

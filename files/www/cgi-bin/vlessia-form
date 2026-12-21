@@ -747,10 +747,6 @@ function get_control_macs(option) {
 	return get_uci_macs('homeproxy.control.' + option);
 }
 
-function get_vlessia_macs(option) {
-	return get_uci_macs('vlessia.main.' + option);
-}
-
 function get_lan_devices() {
 	let devices = [];
 	let find = function(mac) {
@@ -864,6 +860,18 @@ function get_wifi_clients() {
 			let ip = lease ? lease.ip : '';
 			let signal_m = match(line, /(-?\d+)\s+dBm/);
 			let signal = signal_m ? signal_m[1] + ' dBm' : '';
+			let quality = '';
+			if (signal_m) {
+				let dbm = int(signal_m[1]);
+				if (dbm >= -55)
+					quality = 'excellent';
+				else if (dbm >= -67)
+					quality = 'good';
+				else if (dbm >= -75)
+					quality = 'fair';
+				else
+					quality = 'weak';
+			}
 			push(clients, {
 				mac: mac,
 				ip: ip,
@@ -872,7 +880,8 @@ function get_wifi_clients() {
 				iface: iface,
 				ssid: ssid,
 				band: band,
-				signal: signal
+				signal: signal,
+				quality: quality
 			});
 		}
 	}
@@ -899,10 +908,6 @@ function set_uci_macs(path, list) {
 
 function set_control_macs(option, list) {
 	set_uci_macs('homeproxy.control.' + option, list);
-}
-
-function set_vlessia_macs(option, list) {
-	set_uci_macs('vlessia.main.' + option, list);
 }
 
 function get_main_node() {
@@ -1680,7 +1685,6 @@ if (action == 'state') {
 		nodes: nodes,
 		devices: get_lan_devices(),
 		wifi_clients: get_wifi_clients(),
-		blocked_macs: get_vlessia_macs('blocked_macs'),
 		access: {
 			mode: trim(run('uci -q get homeproxy.control.lan_proxy_mode 2>/dev/null')) || 'disabled',
 			direct_macs: get_control_macs('lan_direct_mac_addrs'),
@@ -2233,35 +2237,6 @@ if (action == 'set_device_name') {
 	if (length(out))
 		finish('Не удалось сохранить имя устройства.', 'error');
 	finish('Имя устройства сохранено.', 'ok');
-	exit(0);
-}
-
-if (action == 'set_device_block') {
-	let mac = mac_normalize(form.mac || '');
-	if (!match(mac, /^[0-9a-f]{2}(:[0-9a-f]{2}){5}$/))
-		finish('Некорректный MAC-адрес устройства.', 'error');
-	let enabled = (form.enabled == '1' || form.enabled == 'true' || form.enabled == 'on' || form.enabled == 'yes');
-	let blocked = get_vlessia_macs('blocked_macs');
-	let found = false;
-	for (let item in blocked)
-		if (item == mac)
-			found = true;
-	if (enabled) {
-		let next = [];
-		for (let item in blocked)
-			if (item != mac)
-				push(next, item);
-		blocked = next;
-	} else if (!found) {
-		push(blocked, mac);
-	}
-	set_vlessia_macs('blocked_macs', blocked);
-	let out = trim(run('uci commit vlessia 2>&1'));
-	if (length(out))
-		finish('Не удалось сохранить блокировку устройства.', 'error');
-	run('/root/vlessia-device-block.sh >/dev/null 2>&1');
-	run('/etc/init.d/firewall restart >/dev/null 2>&1');
-	finish(enabled ? 'Доступ в интернет разрешён.' : 'Доступ в интернет заблокирован.', 'ok');
 	exit(0);
 }
 

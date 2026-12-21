@@ -743,6 +743,12 @@ function get_uci_macs(path) {
 	return result;
 }
 
+function set_uci_macs(path, list) {
+	run('uci -q delete ' + path + ' 2>&1');
+	for (let mac in list)
+		run('uci -q add_list ' + path + '=' + sh_quote(mac) + ' 2>&1');
+}
+
 function get_control_macs(option) {
 	return get_uci_macs('homeproxy.control.' + option);
 }
@@ -817,6 +823,29 @@ function get_device_names() {
 			continue;
 		let name = trim(run('uci -q get vlessia.' + id + '.name 2>/dev/null'));
 		result[mac] = name;
+	}
+	return result;
+}
+
+function get_blocked_wifi_devices() {
+	let blocked = get_uci_macs('vlessia.main.blocked_wifi_macs');
+	let leases = get_lan_devices();
+	let names = get_device_names();
+	let result = [];
+	for (let mac in blocked) {
+		let lease = null;
+		for (let device in leases) {
+			if (device.mac == mac) {
+				lease = device;
+				break;
+			}
+		}
+		let custom = names[mac] || '';
+		push(result, {
+			mac: mac,
+			ip: lease ? lease.ip : '',
+			name: custom || (lease ? lease.name : '')
+		});
 	}
 	return result;
 }
@@ -900,10 +929,18 @@ function find_wifi_iface(mac) {
 	return '';
 }
 
-function set_uci_macs(path, list) {
-	run('uci -q delete ' + path + ' 2>&1');
-	for (let mac in list)
-		run('uci -q add_list ' + path + '=' + sh_quote(mac) + ' 2>&1');
+function hostapd_ban_all(mac, ban_time, deauth) {
+	let ifaces = get_wifi_interfaces();
+	if (!length(ifaces))
+		return false;
+	let ok = false;
+	for (let iface in ifaces) {
+		let payload = '{"addr":"' + mac + '","reason":5,"deauth":' + (deauth ? 'true' : 'false') + ',"ban_time":' + ban_time + '}';
+		let out = run('ubus call hostapd.' + iface + ' del_client ' + sh_quote(payload) + ' 2>&1');
+		if (!(match(out, /Command failed|Not found|Invalid|error/i) && !match(out, /success/i)))
+			ok = true;
+	}
+	return ok;
 }
 
 function set_control_macs(option, list) {
@@ -1685,6 +1722,7 @@ if (action == 'state') {
 		nodes: nodes,
 		devices: get_lan_devices(),
 		wifi_clients: get_wifi_clients(),
+		blocked_wifi: get_blocked_wifi_devices(),
 		access: {
 			mode: trim(run('uci -q get homeproxy.control.lan_proxy_mode 2>/dev/null')) || 'disabled',
 			direct_macs: get_control_macs('lan_direct_mac_addrs'),
@@ -2240,18 +2278,57 @@ if (action == 'set_device_name') {
 	exit(0);
 }
 
-if (action == 'disconnect_wifi') {
+if (action == 'ban_wifi') {
 	let mac = mac_normalize(form.mac || '');
 	if (!match(mac, /^[0-9a-f]{2}(:[0-9a-f]{2}){5}$/))
 		finish('Некорректный MAC-адрес устройства.', 'error');
 	let iface = find_wifi_iface(mac);
 	if (!length(iface))
 		finish('Устройство не найдено в Wi-Fi сети.', 'error');
-	let payload = '{"addr":"' + mac + '","reason":5,"deauth":true,"ban_time":0}';
+	let payload = '{"addr":"' + mac + '","reason":5,"deauth":true,"ban_time":300000}';
 	let out = run('ubus call hostapd.' + iface + ' del_client ' + sh_quote(payload) + ' 2>&1');
 	if (match(out, /Command failed|Not found|Invalid|error/i) && !match(out, /success/i))
-		finish('Не удалось отключить устройство.', 'error');
-	finish('Устройство отключено от Wi-Fi.', 'ok');
+		finish('Не удалось забанить устройство.', 'error');
+	finish('Устройство забанено на 5 минут.', 'ok');
+	exit(0);
+}
+
+if (action == 'block_wifi') {
+	let mac = mac_normalize(form.mac || '');
+	if (!match(mac, /^[0-9a-f]{2}(:[0-9a-f]{2}){5}$/))
+		finish('Некорректный MAC-адрес устройства.', 'error');
+	let blocked = get_uci_macs('vlessia.main.blocked_wifi_macs');
+	let found = false;
+	for (let item in blocked)
+		if (item == mac)
+			found = true;
+	if (!found)
+		push(blocked, mac);
+	set_uci_macs('vlessia.main.blocked_wifi_macs', blocked);
+	let out = trim(run('uci commit vlessia 2>&1'));
+	if (length(out))
+		finish('Не удалось сохранить блокировку устройства.', 'error');
+	if (!hostapd_ban_all(mac, 2147483647, true))
+		finish('Не удалось применить бан Wi-Fi.', 'error');
+	finish('Устройство заблокировано навсегда.', 'ok');
+	exit(0);
+}
+
+if (action == 'unblock_wifi') {
+	let mac = mac_normalize(form.mac || '');
+	if (!match(mac, /^[0-9a-f]{2}(:[0-9a-f]{2}){5}$/))
+		finish('Некорректный MAC-адрес устройства.', 'error');
+	let blocked = get_uci_macs('vlessia.main.blocked_wifi_macs');
+	let next = [];
+	for (let item in blocked)
+		if (item != mac)
+			push(next, item);
+	set_uci_macs('vlessia.main.blocked_wifi_macs', next);
+	let out = trim(run('uci commit vlessia 2>&1'));
+	if (length(out))
+		finish('Не удалось сохранить разблокировку устройства.', 'error');
+	hostapd_ban_all(mac, 0, false);
+	finish('Устройство разблокировано.', 'ok');
 	exit(0);
 }
 

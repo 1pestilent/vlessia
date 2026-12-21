@@ -138,6 +138,7 @@ awk '
     if ! is_off "$SCHED_REBOOT"; then
         echo "$SCHED_REBOOT /sbin/reboot"
     fi
+    echo "15 4 * * * /bin/sh /root/vlessia-wifi-bans.sh"
     echo '# END vlessia'
 } >> "$TMP"
 chmod 600 "$TMP"
@@ -224,6 +225,10 @@ hide_menu_file luci-app-re-homeproxy.json "$HIDE_HOMEPROXY_MENU"
 if [ "$NEED_UHTTPD_RESTART" = "1" ]; then
     /etc/init.d/uhttpd restart >/dev/null 2>&1
     log "uhttpd restarted"
+fi
+
+if [ -x /root/vlessia-wifi-bans.sh ]; then
+    /root/vlessia-wifi-bans.sh >/dev/null 2>&1
 fi
 
 logger -t vlessia "configuration applied"

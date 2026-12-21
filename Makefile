@@ -39,7 +39,10 @@ define Package/vlessia/install
 	$(INSTALL_BIN) ./files/root/update-packages-job.sh $(1)/root/
 	$(INSTALL_BIN) ./files/root/update-traffic.sh $(1)/root/
 	$(INSTALL_BIN) ./files/root/vlessia-apply.sh $(1)/root/
+	$(INSTALL_BIN) ./files/root/vlessia-wifi-bans.sh $(1)/root/
 	$(INSTALL_DATA) ./files/root/vlessia-index.html $(1)/root/
+	$(INSTALL_DIR) $(1)/etc/init.d
+	$(INSTALL_BIN) ./files/etc/init.d/vlessia $(1)/etc/init.d/
 	$(INSTALL_DIR) $(1)/etc/config
 	$(INSTALL_CONF) ./files/etc/config/vlessia $(1)/etc/config/
 	$(INSTALL_DIR) $(1)/usr/share/vlessia/re-homeproxy
@@ -62,6 +65,7 @@ define Package/vlessia/postinst
 #!/bin/sh
 [ -n "$${IPKG_INSTROOT}" ] && exit 0
 /root/vlessia-apply.sh
+/etc/init.d/vlessia enable
 exit 0
 endef
 

@@ -1,4 +1,4 @@
-import { t, getLang } from './i18n.js?v=2.0.0-3';
+import { t, getLang } from './i18n.js?v=2.0.0-5';
 
 export function esc(value) {
 	return String(value == null ? '' : value)

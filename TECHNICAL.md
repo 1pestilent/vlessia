@@ -65,6 +65,8 @@ Permanent block stores MACs in `vlessia.main.blocked_wifi_macs` and bans them th
 
 The **Wi-Fi** page reads AP and radio sections from `/etc/config/wireless`. Saving changes writes the AP `ssid`/`key` and the radio `channel`/`disabled` options, commits `wireless`, and runs `/sbin/wifi reload`. The page asks for confirmation because the radio restart disconnects all Wi-Fi clients. No reload is performed when the submitted values match the current configuration.
 
+`vlessia.main.wifi_autostart` controls the boot-time behavior. `/root/vlessia-wifi-autostart.sh` runs from `/etc/init.d/vlessia`: when enabled, it brings up configured radios that are not up; when disabled, it takes Wi-Fi down after boot. The toggle does not restart Wi-Fi immediately.
+
 
 ### LuCI
 

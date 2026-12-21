@@ -7,7 +7,7 @@ Vlessia is a web panel for managing VLESS VPN subscriptions and servers on OpenW
 - subscription management with traffic usage and expiry date;
 - server list with ping and one-click selection;
 - device list with Wi-Fi and cable sections, rename, VPN, temporary ban and permanent block controls;
-- Wi-Fi network settings: SSID, password, channel and radio on/off;
+- Wi-Fi network settings: SSID, password, channel, radio on/off and autostart;
 - country modes: Russia, China, Iran and All traffic via VPN;
 - custom routing rules for domains and IP/CIDR;
 - VPN on/off, autostart and restart;

@@ -950,6 +950,11 @@ function get_wifi_settings() {
 	return result;
 }
 
+function wifi_autostart_enabled() {
+	let raw = trim(run('uci -q get vlessia.main.wifi_autostart 2>/dev/null'));
+	return !(raw == '0' || raw == 'off' || raw == 'false' || raw == 'no');
+}
+
 function get_bridge_ports(lanif) {
 	let ports = {};
 	let raw = trim(run('for d in /sys/class/net/' + lanif + '/brif/*; do n=$(basename "$d"); p=$(printf "%d" "$(cat "$d/port_no" 2>/dev/null)" 2>/dev/null); echo "$p $n"; done'));
@@ -1808,6 +1813,7 @@ if (action == 'state') {
 		wifi_clients: get_wifi_clients(),
 		wired_clients: get_wired_clients(),
 		wifi: get_wifi_settings(),
+		wifi_autostart: wifi_autostart_enabled(),
 		blocked_wifi: get_blocked_wifi_devices(),
 		access: {
 			mode: trim(run('uci -q get homeproxy.control.lan_proxy_mode 2>/dev/null')) || 'disabled',
@@ -2451,6 +2457,16 @@ if (action == 'set_wifi') {
 		finish('Не удалось сохранить настройки Wi-Fi.', 'error');
 	run('/sbin/wifi reload >/dev/null 2>&1');
 	finish('Настройки Wi-Fi сохранены. Wi-Fi перезапускается.', 'ok');
+	exit(0);
+}
+
+if (action == 'set_wifi_autostart') {
+	let enabled = (form.enabled == '1' || form.enabled == 'true' || form.enabled == 'on' || form.enabled == 'yes');
+	run('uci -q set vlessia.main.wifi_autostart=' + (enabled ? '1' : '0') + ' 2>&1');
+	let out = trim(run('uci commit vlessia 2>&1'));
+	if (length(out))
+		finish('Не удалось сохранить автозапуск Wi-Fi.', 'error');
+	finish(enabled ? 'Автозапуск Wi-Fi включён.' : 'Автозапуск Wi-Fi выключен.', 'ok');
 	exit(0);
 }
 

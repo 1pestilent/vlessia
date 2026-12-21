@@ -1,6 +1,6 @@
-import { esc } from '../utils.js?v=2.0.0-10';
-import { t, resultMessage } from '../i18n.js?v=2.0.0-10';
-import { icon } from '../icons.js?v=2.0.0-10';
+import { esc } from '../utils.js?v=2.0.0-11';
+import { t, resultMessage } from '../i18n.js?v=2.0.0-11';
+import { icon } from '../icons.js?v=2.0.0-11';
 
 const CHANNELS = {
 	'2.4': ['auto', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13'],
@@ -10,6 +10,7 @@ const CHANNELS = {
 export function mount(root, ctx) {
 	const bands = ctx.state.wifi || [];
 	const connectedCount = (ctx.state.wifi_clients || []).length;
+	const wifiAutostart = ctx.state.wifi_autostart !== false;
 	let pending = [];
 
 	function bandTitle(band) {
@@ -47,6 +48,10 @@ export function mount(root, ctx) {
 			+ '<div class="wifi-overview-copy"><div class="wifi-overview-title">' + t('Подключено устройств') + ': ' + connectedCount + '</div></div>'
 			+ '<div class="wifi-overview-bands">' + bands.map((band) => '<span class="wifi-band-pill">' + esc(bandTitle(band)) + '</span>').join('') + '</div></div>'
 		: '';
+	const autostartCard = bands.length
+		? '<div class="card wifi-autostart-card"><div class="wifi-autostart-copy"><div class="wifi-autostart-title">' + t('Автозапуск Wi-Fi') + '</div></div>'
+			+ '<button class="switch' + (wifiAutostart ? ' on' : '') + '" type="button" data-wifi-autostart role="switch" aria-checked="' + (wifiAutostart ? 'true' : 'false') + '" aria-label="' + t('Автозапуск Wi-Fi') + '"><span class="switch-thumb"></span></button></div>'
+		: '';
 
 	const content = bands.length
 		? '<div class="wifi-grid">' + bands.map(renderBand).join('') + '</div>'
@@ -56,7 +61,7 @@ export function mount(root, ctx) {
 	root.innerHTML = '<div class="view-head">'
 		+ '<button class="btn secondary small" type="button" id="backBtn">' + t('← Назад в панель') + '</button>'
 		+ '<h2>' + t('Wi-Fi') + '</h2></div>'
-		+ overview + content
+		+ overview + autostartCard + content
 		+ '<dialog class="modal" id="wifiApplyDialog"><div class="modal-body">'
 		+ '<h3>' + t('Применить настройки Wi-Fi?') + '</h3>'
 		+ '<div class="result warn"><span class="result-icon">!</span><div class="result-body">' + t('Wi-Fi будет перезапущен. Все подключённые устройства отключатся.') + '</div></div>'
@@ -112,6 +117,25 @@ export function mount(root, ctx) {
 	});
 
 	root.addEventListener('click', (event) => {
+		const autostart = event.target.closest('[data-wifi-autostart]');
+		if (autostart && !autostart.disabled) {
+			autostart.disabled = true;
+			const enabled = autostart.getAttribute('aria-checked') !== 'true';
+			ctx.request('set_wifi_autostart', { enabled: enabled ? '1' : '0' }).then((res) => {
+				if (res && res.authed === false)
+					return;
+				if (!res || !res.ok) {
+					ctx.toast(resultMessage(res), 'error');
+					autostart.disabled = false;
+					return;
+				}
+				autostart.setAttribute('aria-checked', enabled ? 'true' : 'false');
+				autostart.classList.toggle('on', enabled);
+				autostart.disabled = false;
+			});
+			return;
+		}
+
 		const enabled = event.target.closest('[data-wifi-enabled]');
 		if (enabled) {
 			const on = enabled.getAttribute('aria-checked') === 'true';

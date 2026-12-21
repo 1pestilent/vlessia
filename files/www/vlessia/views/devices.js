@@ -1,6 +1,6 @@
-import { esc } from '../utils.js?v=2.0.0-10';
-import { t, resultMessage } from '../i18n.js?v=2.0.0-10';
-import { icon } from '../icons.js?v=2.0.0-10';
+import { esc } from '../utils.js?v=2.0.0-11';
+import { t, resultMessage } from '../i18n.js?v=2.0.0-11';
+import { icon } from '../icons.js?v=2.0.0-11';
 
 const QUALITY_KEYS = {
 	excellent: 'Отличный сигнал',

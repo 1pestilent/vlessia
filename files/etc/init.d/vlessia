@@ -1,6 +1,7 @@
 #!/bin/sh /etc/rc.common
 START=99
 start() {
+	[ -x /root/vlessia-wifi-autostart.sh ] && /root/vlessia-wifi-autostart.sh
 	[ -x /root/vlessia-wifi-bans.sh ] && /root/vlessia-wifi-bans.sh
 }
 boot() {

@@ -1,5 +1,5 @@
-import { esc } from '../utils.js?v=2.0.0-10';
-import { t, getLang } from '../i18n.js?v=2.0.0-10';
+import { esc } from '../utils.js?v=2.0.0-11';
+import { t, getLang } from '../i18n.js?v=2.0.0-11';
 
 function countryName(code) {
 	if (!code)

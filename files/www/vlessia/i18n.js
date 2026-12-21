@@ -62,6 +62,7 @@ const en = {
 	'устройства': 'devices',
 	'Wi-Fi устройства': 'Wi-Fi devices',
 	'Wi-Fi': 'Wi-Fi',
+	'Автозапуск Wi-Fi': 'Wi-Fi autostart',
 	'SSID': 'SSID',
 	'Пароль': 'Password',
 	'Показать пароль': 'Show password',

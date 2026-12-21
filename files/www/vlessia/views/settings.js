@@ -1,7 +1,7 @@
-import { t, resultMessage } from '../i18n.js?v=2.0.0-10';
-import { icon } from '../icons.js?v=2.0.0-10';
-import { runJob, runReboot, runVpnRestart } from '../actions.js?v=2.0.0-10';
-import { getTheme, setTheme } from '../theme.js?v=2.0.0-10';
+import { t, resultMessage } from '../i18n.js?v=2.0.0-11';
+import { icon } from '../icons.js?v=2.0.0-11';
+import { runJob, runReboot, runVpnRestart } from '../actions.js?v=2.0.0-11';
+import { getTheme, setTheme } from '../theme.js?v=2.0.0-11';
 
 const DAY_ORDER = [1, 2, 3, 4, 5, 6, 0];
 const DAY_KEYS = { 1: 'Пн', 2: 'Вт', 3: 'Ср', 4: 'Чт', 5: 'Пт', 6: 'Сб', 0: 'Вс' };
@@ -29,6 +29,7 @@ function dayChipsHtml(days) {
 export function mount(root, ctx) {
 	const state = ctx.state;
 	const autostart = !!(state.hp && state.hp.enabled);
+	const wifiAutostart = state.wifi_autostart !== false;
 	const reboot = (state.settings && state.settings.reboot) || { enabled: false, time: '04:00', days: DAY_ORDER };
 	const subs = (state.settings && state.settings.subscriptions) || { enabled: false, time: '03:30', days: DAY_ORDER };
 	const traffic = (state.settings && state.settings.traffic) || { enabled: true, interval: 30 };
@@ -65,6 +66,10 @@ export function mount(root, ctx) {
 		+ '<div class="setting-row">'
 		+ '<div class="setting-copy"><div class="setting-title">' + t('Автозапуск VPN') + '</div></div>'
 		+ '<button class="switch' + (autostart ? ' on' : '') + '" type="button" id="autostartSwitch" role="switch" aria-checked="' + (autostart ? 'true' : 'false') + '" aria-label="' + t('Автозапуск VPN') + '"><span class="switch-thumb"></span></button>'
+		+ '</div>'
+		+ '<div class="setting-row">'
+		+ '<div class="setting-copy"><div class="setting-title">' + t('Автозапуск Wi-Fi') + '</div></div>'
+		+ '<button class="switch' + (wifiAutostart ? ' on' : '') + '" type="button" id="wifiAutostartSwitch" role="switch" aria-checked="' + (wifiAutostart ? 'true' : 'false') + '" aria-label="' + t('Автозапуск Wi-Fi') + '"><span class="switch-thumb"></span></button>'
 		+ '</div>'
 		+ '<div class="setting-row">'
 		+ '<div class="setting-copy"><div class="setting-title">' + t('Перезапустить VPN') + '</div></div>'
@@ -151,6 +156,23 @@ export function mount(root, ctx) {
 		if (!res || !res.ok) {
 			ctx.toast(resultMessage(res), 'error');
 			autostartSwitch.disabled = false;
+			return;
+		}
+		await ctx.refresh();
+	});
+
+	const wifiAutostartSwitch = root.querySelector('#wifiAutostartSwitch');
+	wifiAutostartSwitch.addEventListener('click', async () => {
+		if (wifiAutostartSwitch.disabled)
+			return;
+		wifiAutostartSwitch.disabled = true;
+		const enabled = wifiAutostartSwitch.getAttribute('aria-checked') !== 'true';
+		const res = await ctx.request('set_wifi_autostart', { enabled: enabled ? '1' : '0' });
+		if (res && res.authed === false)
+			return;
+		if (!res || !res.ok) {
+			ctx.toast(resultMessage(res), 'error');
+			wifiAutostartSwitch.disabled = false;
 			return;
 		}
 		await ctx.refresh();

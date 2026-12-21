@@ -481,6 +481,8 @@ html[data-theme="dark"]{--dev-row-border:#30363d;--dev-icon-bg1:#172554;--dev-ic
 .wifi-overview-title{font-weight:700;font-size:1rem;line-height:1.3}
 .wifi-overview-bands{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .wifi-band-pill{display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;background:var(--dev-icon-bg1);color:var(--dev-icon-color);font-size:.72rem;font-weight:700;white-space:nowrap}
+.wifi-autostart-card{max-width:760px;margin:16px auto;padding:14px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.wifi-autostart-title{font-weight:700;font-size:.95rem}
 .wifi-card{margin:0;padding:16px 18px}
 .wifi-card-head{display:flex;align-items:center;gap:10px;margin-bottom:10px}
 .wifi-band-icon{flex:none;width:42px;height:42px;border-radius:12px;display:flex;align-items:center;justify-content:center;color:#fff;background:linear-gradient(135deg,#38bdf8,#2563eb)}

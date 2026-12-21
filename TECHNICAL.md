@@ -49,13 +49,18 @@ Backup creation/restoration and the apply log are at `/tmp/vlessia-apply.log`.
 
 ## Device access control
 
-The **Devices** page lists LAN clients from `/tmp/dhcp.leases` and `/proc/net/arp`. It manages the proxy engine access-control fields:
+The **Devices** page lists associated Wi-Fi clients from `iwinfo <iface> assoclist`, merges DHCP hostnames and addresses from `/tmp/dhcp.leases`, and stores custom names as UCI `device` sections (`vlessia.dev_<mac>`, options `mac` and `name`). It manages the proxy engine access-control fields:
 
 - `homeproxy.control.lan_proxy_mode` — `disabled`, `listed_only` or `except_listed`;
 - `homeproxy.control.lan_direct_mac_addrs` — devices that bypass the proxy;
 - `homeproxy.control.lan_proxy_mac_addrs` — devices proxied in `listed_only` mode.
 
 When a device is excluded from a disabled policy, the page switches to `except_listed` and adds the MAC there. Turning the last exclusion off restores `disabled`.
+
+Internet blocking stores MACs in `vlessia.main.blocked_macs`. `/root/vlessia-device-block.sh` generates `/etc/nftables.d/90-vlessia-devices.nft`, which adds a raw prerouting chain that drops blocked devices' traffic except for the router address and DHCP broadcasts. `/etc/init.d/firewall restart` applies the chain.
+
+The disconnect action uses the `hostapd.<iface>.del_client` ubus method. It disconnects the client without a ban; the client may reconnect later.
+
 
 ### LuCI
 

@@ -728,8 +728,8 @@ function mac_normalize(mac) {
 	return s;
 }
 
-function get_control_macs(option) {
-	let raw = trim(run('uci -q get homeproxy.control.' + option + ' 2>/dev/null'));
+function get_uci_macs(path) {
+	let raw = trim(run('uci -q get ' + path + ' 2>/dev/null'));
 	raw = replace(raw, '\n', ' ');
 	let result = [];
 	let seen = {};
@@ -741,6 +741,14 @@ function get_control_macs(option) {
 		}
 	}
 	return result;
+}
+
+function get_control_macs(option) {
+	return get_uci_macs('homeproxy.control.' + option);
+}
+
+function get_vlessia_macs(option) {
+	return get_uci_macs('vlessia.main.' + option);
 }
 
 function get_lan_devices() {
@@ -790,10 +798,111 @@ function get_lan_devices() {
 	return devices;
 }
 
-function set_control_macs(option, list) {
-	run('uci -q delete homeproxy.control.' + option + ' 2>&1');
+function get_wifi_interfaces() {
+	let result = [];
+	let raw = trim(run('iw dev 2>/dev/null'));
+	for (let line in split(raw, '\n')) {
+		let m = match(line, /^\s*Interface\s+(\S+)/);
+		if (m && match(m[1], /^[A-Za-z0-9_.-]+$/))
+			push(result, m[1]);
+	}
+	return result;
+}
+
+function get_device_names() {
+	let result = {};
+	let raw = trim(run("uci -q show vlessia 2>/dev/null | sed -n 's/^vlessia\\.\\([^.]*\\)=device$/\\1/p'"));
+	for (let sid in split(raw, '\n')) {
+		let id = trim(sid);
+		if (!match(id, /^[A-Za-z0-9_]+$/))
+			continue;
+		let mac = mac_normalize(trim(run('uci -q get vlessia.' + id + '.mac 2>/dev/null')));
+		if (!match(mac, /^[0-9a-f]{2}(:[0-9a-f]{2}){5}$/))
+			continue;
+		let name = trim(run('uci -q get vlessia.' + id + '.name 2>/dev/null'));
+		result[mac] = name;
+	}
+	return result;
+}
+
+function get_wifi_clients() {
+	let leases = get_lan_devices();
+	let names = get_device_names();
+	let clients = [];
+	let seen = {};
+	for (let iface in get_wifi_interfaces()) {
+		let info = run('iwinfo ' + iface + ' info 2>/dev/null');
+		if (!match(info, /Mode:\s*Master/))
+			continue;
+		let ssid_m = match(info, /ESSID:\s*"([^"]*)"/);
+		let ssid = ssid_m ? ssid_m[1] : '';
+		let freq_m = match(info, /Channel:\s*\d+\s*\(([0-9.]+)\s*GHz\)/);
+		let freq = freq_m ? freq_m[1] : '';
+		let band = '';
+		if (match(freq, /^2\./))
+			band = '2.4';
+		else if (match(freq, /^5\./))
+			band = '5';
+		let assoc = run('iwinfo ' + iface + ' assoclist 2>/dev/null');
+		for (let line in split(assoc, '\n')) {
+			let mac_m = match(line, /^\s*([0-9A-Fa-f]{2}(:[0-9A-Fa-f]{2}){5})\s+/);
+			if (!mac_m)
+				continue;
+			let mac = mac_normalize(mac_m[1]);
+			if (mac in seen)
+				continue;
+			seen[mac] = true;
+			let lease = null;
+			for (let device in leases) {
+				if (device.mac == mac) {
+					lease = device;
+					break;
+				}
+			}
+			let custom = names[mac] || '';
+			let name = custom || (lease ? lease.name : '') || '';
+			let ip = lease ? lease.ip : '';
+			let signal_m = match(line, /(-?\d+)\s+dBm/);
+			let signal = signal_m ? signal_m[1] + ' dBm' : '';
+			push(clients, {
+				mac: mac,
+				ip: ip,
+				name: name,
+				custom_name: custom,
+				iface: iface,
+				ssid: ssid,
+				band: band,
+				signal: signal
+			});
+		}
+	}
+	return clients;
+}
+
+function find_wifi_iface(mac) {
+	for (let iface in get_wifi_interfaces()) {
+		let assoc = run('iwinfo ' + iface + ' assoclist 2>/dev/null');
+		for (let line in split(assoc, '\n')) {
+			let m = match(line, /^\s*([0-9A-Fa-f]{2}(:[0-9A-Fa-f]{2}){5})\s+/);
+			if (m && mac_normalize(m[1]) == mac)
+				return iface;
+		}
+	}
+	return '';
+}
+
+function set_uci_macs(path, list) {
+	run('uci -q delete ' + path + ' 2>&1');
 	for (let mac in list)
-		run('uci -q add_list homeproxy.control.' + option + '=' + sh_quote(mac) + ' 2>&1');
+		run('uci -q add_list ' + path + '=' + sh_quote(mac) + ' 2>&1');
+}
+
+function set_control_macs(option, list) {
+	set_uci_macs('homeproxy.control.' + option, list);
+}
+
+function set_vlessia_macs(option, list) {
+	set_uci_macs('vlessia.main.' + option, list);
 }
 
 function get_main_node() {
@@ -1570,6 +1679,8 @@ if (action == 'state') {
 		hp: { running: hp.running, enabled: hp.enabled },
 		nodes: nodes,
 		devices: get_lan_devices(),
+		wifi_clients: get_wifi_clients(),
+		blocked_macs: get_vlessia_macs('blocked_macs'),
 		access: {
 			mode: trim(run('uci -q get homeproxy.control.lan_proxy_mode 2>/dev/null')) || 'disabled',
 			direct_macs: get_control_macs('lan_direct_mac_addrs'),
@@ -2099,6 +2210,73 @@ if (action == 'set_device_vpn') {
 	run('uci commit homeproxy 2>&1');
 	run('/etc/init.d/homeproxy reload >/dev/null 2>&1');
 	finish(enabled ? 'Устройство добавлено в VPN.' : 'Устройство исключено из VPN.', 'ok');
+	exit(0);
+}
+
+if (action == 'set_device_name') {
+	let mac = mac_normalize(form.mac || '');
+	if (!match(mac, /^[0-9a-f]{2}(:[0-9a-f]{2}){5}$/))
+		finish('Некорректный MAC-адрес устройства.', 'error');
+	let name = form.name || '';
+	name = trim(replace(replace(name, '\r', ' '), '\n', ' '));
+	if (length(name) > 48)
+		name = substr(name, 0, 48);
+	let sid = 'dev_' + replace(mac, ':', '');
+	if (length(name)) {
+		run('uci -q set vlessia.' + sid + '=device 2>&1');
+		run('uci -q set vlessia.' + sid + '.mac=' + sh_quote(mac) + ' 2>&1');
+		run('uci -q set vlessia.' + sid + '.name=' + sh_quote(name) + ' 2>&1');
+	} else {
+		run('uci -q delete vlessia.' + sid + ' 2>&1');
+	}
+	let out = trim(run('uci commit vlessia 2>&1'));
+	if (length(out))
+		finish('Не удалось сохранить имя устройства.', 'error');
+	finish('Имя устройства сохранено.', 'ok');
+	exit(0);
+}
+
+if (action == 'set_device_block') {
+	let mac = mac_normalize(form.mac || '');
+	if (!match(mac, /^[0-9a-f]{2}(:[0-9a-f]{2}){5}$/))
+		finish('Некорректный MAC-адрес устройства.', 'error');
+	let enabled = (form.enabled == '1' || form.enabled == 'true' || form.enabled == 'on' || form.enabled == 'yes');
+	let blocked = get_vlessia_macs('blocked_macs');
+	let found = false;
+	for (let item in blocked)
+		if (item == mac)
+			found = true;
+	if (enabled) {
+		let next = [];
+		for (let item in blocked)
+			if (item != mac)
+				push(next, item);
+		blocked = next;
+	} else if (!found) {
+		push(blocked, mac);
+	}
+	set_vlessia_macs('blocked_macs', blocked);
+	let out = trim(run('uci commit vlessia 2>&1'));
+	if (length(out))
+		finish('Не удалось сохранить блокировку устройства.', 'error');
+	run('/root/vlessia-device-block.sh >/dev/null 2>&1');
+	run('/etc/init.d/firewall restart >/dev/null 2>&1');
+	finish(enabled ? 'Доступ в интернет разрешён.' : 'Доступ в интернет заблокирован.', 'ok');
+	exit(0);
+}
+
+if (action == 'disconnect_wifi') {
+	let mac = mac_normalize(form.mac || '');
+	if (!match(mac, /^[0-9a-f]{2}(:[0-9a-f]{2}){5}$/))
+		finish('Некорректный MAC-адрес устройства.', 'error');
+	let iface = find_wifi_iface(mac);
+	if (!length(iface))
+		finish('Устройство не найдено в Wi-Fi сети.', 'error');
+	let payload = '{"addr":"' + mac + '","reason":5,"deauth":true,"ban_time":0}';
+	let out = run('ubus call hostapd.' + iface + ' del_client ' + sh_quote(payload) + ' 2>&1');
+	if (match(out, /Command failed|Not found|Invalid|error/i) && !match(out, /success/i))
+		finish('Не удалось отключить устройство.', 'error');
+	finish('Устройство отключено от Wi-Fi.', 'ok');
 	exit(0);
 }
 

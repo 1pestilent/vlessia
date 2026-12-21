@@ -1,4 +1,4 @@
-import { t } from './i18n.js?v=2.0.0-1';
+import { t } from './i18n.js?v=2.0.0-2';
 
 function jobLabel(state) {
 	if (state === '' || state === 'running') return t('Выполняется…');

@@ -49,7 +49,7 @@ Backup creation/restoration and the apply log are at `/tmp/vlessia-apply.log`.
 
 ## Device access control
 
-The **Devices** page lists associated Wi-Fi clients from `iwinfo <iface> assoclist`, merges DHCP hostnames and addresses from `/tmp/dhcp.leases`, and stores custom names as UCI `device` sections (`vlessia.dev_<mac>`, options `mac` and `name`). It manages the proxy engine access-control fields:
+The **Devices** page lists associated Wi-Fi clients from `iwinfo <iface> assoclist`, and wired clients whose MAC address is present on a non-wireless bridge port in `brctl showmacs`. It merges DHCP hostnames and addresses from `/tmp/dhcp.leases`, and stores custom names as UCI `device` sections (`vlessia.dev_<mac>`, options `mac` and `name`). It manages the proxy engine access-control fields:
 
 - `homeproxy.control.lan_proxy_mode` — `disabled`, `listed_only` or `except_listed`;
 - `homeproxy.control.lan_direct_mac_addrs` — devices that bypass the proxy;

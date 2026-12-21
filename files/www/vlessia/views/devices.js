@@ -1,6 +1,6 @@
-import { esc } from '../utils.js?v=2.0.0-9';
-import { t, resultMessage } from '../i18n.js?v=2.0.0-9';
-import { icon } from '../icons.js?v=2.0.0-9';
+import { esc } from '../utils.js?v=2.0.0-10';
+import { t, resultMessage } from '../i18n.js?v=2.0.0-10';
+import { icon } from '../icons.js?v=2.0.0-10';
 
 const QUALITY_KEYS = {
 	excellent: 'Отличный сигнал',
@@ -21,7 +21,13 @@ export function mount(root, ctx) {
 		const bn = String(b.name || b.ip || b.mac || '');
 		return an.localeCompare(bn);
 	});
-	const allDevices = devices.concat(blockedDevices);
+	const wifiMacs = new Set((state.wifi_clients || []).map((device) => device.mac));
+	const wiredDevices = (state.wired_clients || []).filter((device) => !blockedMacs.has(device.mac) && !wifiMacs.has(device.mac)).sort((a, b) => {
+		const an = String(a.name || a.ip || a.mac || '');
+		const bn = String(b.name || b.ip || b.mac || '');
+		return an.localeCompare(bn);
+	});
+	const allDevices = devices.concat(wiredDevices, blockedDevices);
 	let renameMac = '';
 	let banMac = '';
 
@@ -85,9 +91,32 @@ export function mount(root, ctx) {
 			+ '</div>';
 	}
 
-	const content = devices.length
-		? '<div class="device-list">' + devices.map(renderDevice).join('') + '</div>'
-		: '<p class="sub-empty">' + t('Нет активных устройств.') + '</p>';
+	function renderWired(device) {
+		const name = deviceTitle(device);
+		const meta = [device.ip, device.mac].filter(Boolean).join(' · ');
+		const vpn = usesVpn(device.mac);
+		return '<div class="device-row">'
+			+ '<div class="device-icon-wrap"><div class="device-icon">' + icon('ethernet') + '</div></div>'
+			+ '<div class="device-copy">' + renderName(device, name)
+			+ '<div class="device-meta">' + esc(meta) + '</div></div>'
+			+ '<div class="device-actions">'
+			+ '<div class="device-vpn"><span>' + t('VPN') + '</span>'
+			+ '<button class="switch' + (vpn ? ' on' : '') + '" type="button" data-vpn-mac="' + esc(device.mac) + '" role="switch" aria-checked="' + (vpn ? 'true' : 'false') + '" aria-label="' + esc(t('Использовать VPN') + ' — ' + name) + '"><span class="switch-thumb"></span></button></div>'
+			+ '<button class="icon-btn info-btn" type="button" data-info-mac="' + esc(device.mac) + '" title="' + t('Подробности') + '" aria-label="' + esc(t('Подробности') + ' — ' + name) + '">!</button>'
+			+ '</div></div>';
+	}
+
+	const wifiContent = '<div class="card devices-card">'
+		+ '<div class="device-section-head"><h3>' + t('Wi-Fi') + '</h3><span class="blocked-count">' + devices.length + '</span></div>'
+		+ (devices.length
+			? '<div class="device-list">' + devices.map(renderDevice).join('') + '</div>'
+			: '<p class="sub-empty">' + t('Нет активных устройств.') + '</p>')
+		+ '</div>';
+	const wiredContent = wiredDevices.length
+		? '<div class="card devices-card">'
+			+ '<div class="device-section-head"><h3>' + t('По кабелю') + '</h3><span class="blocked-count">' + wiredDevices.length + '</span></div>'
+			+ '<div class="device-list">' + wiredDevices.map(renderWired).join('') + '</div></div>'
+		: '';
 	const blockedContent = blockedDevices.length
 		? '<div class="blocked-section"><div class="card devices-card blocked-card">'
 			+ '<div class="device-section-head"><h3>' + t('Заблокированные') + '</h3><span class="blocked-count">' + blockedDevices.length + '</span></div>'
@@ -96,9 +125,12 @@ export function mount(root, ctx) {
 
 	root.innerHTML = '<div class="view-head">'
 		+ '<button class="btn secondary small" type="button" id="backBtn">' + t('← Назад в панель') + '</button>'
-		+ '<h2>' + t('Wi-Fi устройства') + '</h2></div>'
-		+ '<div class="device-summary">' + t('Подключено') + ': <b>' + devices.length + '</b></div>'
-		+ '<div class="card devices-card">' + content + '</div>'
+		+ '<h2>' + t('Устройства') + '</h2></div>'
+		+ '<div class="device-summary"><span>' + t('Подключено') + ': <b>' + (devices.length + wiredDevices.length) + '</b></span>'
+		+ '<span class="device-type-count">' + t('Wi-Fi') + ': ' + devices.length + '</span>'
+		+ '<span class="device-type-count">' + t('Кабель') + ': ' + wiredDevices.length + '</span></div>'
+		+ wifiContent
+		+ wiredContent
 		+ blockedContent
 		+ '<dialog class="modal" id="detailsDialog"><div class="modal-body">'
 		+ '<h3 id="detailsTitle"></h3>'
@@ -162,16 +194,23 @@ export function mount(root, ctx) {
 		const infoButton = event.target.closest('[data-info-mac]');
 		if (infoButton) {
 			const mac = infoButton.getAttribute('data-info-mac');
-			const device = devices.find((item) => item.mac === mac);
+			const device = devices.find((item) => item.mac === mac) || wiredDevices.find((item) => item.mac === mac);
 			if (!device)
 				return;
 			detailsTitle.textContent = deviceTitle(device);
-			detailsList.innerHTML = detailRow(t('IP-адрес'), device.ip)
-				+ detailRow(t('MAC-адрес'), device.mac)
-				+ detailRow(t('Диапазон'), device.band ? device.band + ' ' + t('ГГц') : '')
-				+ detailRow(t('Сеть'), device.ssid)
-				+ detailRow(t('Сигнал'), device.signal)
-				+ detailRow(t('Качество сигнала'), qualityLabel(device));
+			if (wiredDevices.some((item) => item.mac === mac)) {
+				detailsList.innerHTML = detailRow(t('IP-адрес'), device.ip)
+					+ detailRow(t('MAC-адрес'), device.mac)
+					+ detailRow(t('Подключение'), t('По кабелю'));
+			} else {
+				detailsList.innerHTML = detailRow(t('IP-адрес'), device.ip)
+					+ detailRow(t('MAC-адрес'), device.mac)
+					+ detailRow(t('Подключение'), t('По Wi-Fi'))
+					+ detailRow(t('Диапазон'), device.band ? device.band + ' ' + t('ГГц') : '')
+					+ detailRow(t('Сеть'), device.ssid)
+					+ detailRow(t('Сигнал'), device.signal)
+					+ detailRow(t('Качество сигнала'), qualityLabel(device));
+			}
 			detailsDialog.showModal();
 			return;
 		}

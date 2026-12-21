@@ -1,6 +1,6 @@
-import { esc } from '../utils.js?v=2.0.0-9';
-import { t, resultMessage } from '../i18n.js?v=2.0.0-9';
-import { icon } from '../icons.js?v=2.0.0-9';
+import { esc } from '../utils.js?v=2.0.0-10';
+import { t, resultMessage } from '../i18n.js?v=2.0.0-10';
+import { icon } from '../icons.js?v=2.0.0-10';
 
 const CHANNELS = {
 	'2.4': ['auto', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13'],

@@ -950,6 +950,57 @@ function get_wifi_settings() {
 	return result;
 }
 
+function get_bridge_ports(lanif) {
+	let ports = {};
+	let raw = trim(run('for d in /sys/class/net/' + lanif + '/brif/*; do n=$(basename "$d"); p=$(printf "%d" "$(cat "$d/port_no" 2>/dev/null)" 2>/dev/null); echo "$p $n"; done'));
+	for (let line in split(raw, '\n')) {
+		let parts = split(trim(line), ' ');
+		if (length(parts) >= 2)
+			ports[parts[0]] = parts[1];
+	}
+	return ports;
+}
+
+function get_wired_clients() {
+	let lanif = trim(run('uci -q get network.lan.device 2>/dev/null'));
+	if (!match(lanif, /^[A-Za-z0-9_.-]+$/))
+		lanif = 'br-lan';
+	let ports = get_bridge_ports(lanif);
+	let leases = get_lan_devices();
+	let names = get_device_names();
+	let clients = [];
+	let seen = {};
+	let raw = trim(run("brctl showmacs " + lanif + " 2>/dev/null | awk 'NR>1 {print $1, $2, $3}'"));
+	for (let line in split(raw, '\n')) {
+		let parts = split(trim(line), ' ');
+		if (length(parts) < 3 || parts[2] == 'yes')
+			continue;
+		let mac = mac_normalize(parts[1]);
+		if (!match(mac, /^[0-9a-f]{2}(:[0-9a-f]{2}){5}$/) || (mac in seen))
+			continue;
+		let iface = ports[parts[0]] || '';
+		if (!match(iface, /^(lan|eth)/))
+			continue;
+		seen[mac] = true;
+		let lease = null;
+		for (let device in leases) {
+			if (device.mac == mac) {
+				lease = device;
+				break;
+			}
+		}
+		let custom = names[mac] || '';
+		push(clients, {
+			mac: mac,
+			ip: lease ? lease.ip : '',
+			name: custom || (lease ? lease.name : ''),
+			custom_name: custom,
+			iface: iface
+		});
+	}
+	return clients;
+}
+
 function find_wifi_iface(mac) {
 	for (let iface in get_wifi_interfaces()) {
 		let assoc = run('iwinfo ' + iface + ' assoclist 2>/dev/null');
@@ -1755,6 +1806,7 @@ if (action == 'state') {
 		nodes: nodes,
 		devices: get_lan_devices(),
 		wifi_clients: get_wifi_clients(),
+		wired_clients: get_wired_clients(),
 		wifi: get_wifi_settings(),
 		blocked_wifi: get_blocked_wifi_devices(),
 		access: {

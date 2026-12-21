@@ -12,6 +12,7 @@ const paths = {
 	devices: '<rect x="3" y="5" width="14" height="10" rx="2"/><path d="M8 19h4"/><path d="M10 15v4"/><rect x="18" y="8" width="3" height="11" rx="1"/>',
 	wifi: '<path d="M5 12.5a10 10 0 0 1 14 0"/><path d="M8.5 16a5.5 5.5 0 0 1 7 0"/><circle cx="12" cy="19" r="1"/>',
 	wifiOff: '<path d="M3 3l18 18"/><path d="M8.5 16a5.5 5.5 0 0 1 7 0"/><path d="M5 12.5a10 10 0 0 1 3-2.2"/><path d="M16 10.3a10 10 0 0 1 3 2.2"/><circle cx="12" cy="19" r="1"/>',
+	ethernet: '<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M7 9v4"/><path d="M11 9v4"/><path d="M15 9v4"/><path d="M8 17v3"/><path d="M16 17v3"/>',
 	edit: '<path d="M4 20h4L18.5 9.5a2.1 2.1 0 0 0-3-3L5 17v3Z"/><path d="m13.5 6.5 4 4"/>',
 	ban: '<circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8"/>',
 	eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',

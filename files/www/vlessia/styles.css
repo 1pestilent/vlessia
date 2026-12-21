@@ -429,8 +429,9 @@ html[data-theme="light"]{color-scheme:light}
 @media(prefers-color-scheme:dark){html:not([data-theme="light"]){--dev-row-border:#30363d;--dev-icon-bg1:#172554;--dev-icon-bg2:#0c4a6e;--dev-icon-color:#93c5fd;--dev-meta:#a9b1bd;--dev-iconbtn:#a9b1bd;--dev-iconbtn-hover-bg:#2b3440;--dev-iconbtn-hover:#ffffff;--dev-toggle:#d7dce3;--dev-danger:#fca5a5;--dev-info-border:#4b5563;--dev-signal-off:#4b5563;--dev-signal-good:#4ade80;--dev-signal-fair:#fbbf24;--dev-signal-weak:#f87171}}
 html[data-theme="dark"]{--dev-row-border:#30363d;--dev-icon-bg1:#172554;--dev-icon-bg2:#0c4a6e;--dev-icon-color:#93c5fd;--dev-meta:#a9b1bd;--dev-iconbtn:#a9b1bd;--dev-iconbtn-hover-bg:#2b3440;--dev-iconbtn-hover:#ffffff;--dev-toggle:#d7dce3;--dev-danger:#fca5a5;--dev-info-border:#4b5563;--dev-signal-off:#4b5563;--dev-signal-good:#4ade80;--dev-signal-fair:#fbbf24;--dev-signal-weak:#f87171}
 .devices-card{max-width:760px;margin:16px auto;padding:8px 18px}
-.device-summary{max-width:760px;margin:0 auto 8px;padding:0 4px;color:var(--dev-meta);font-size:.88rem;font-weight:600}
+.device-summary{max-width:760px;margin:0 auto 8px;padding:0 4px;color:var(--dev-meta);font-size:.88rem;font-weight:600;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .device-summary b{color:var(--dev-toggle)}
+.device-type-count{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;background:var(--dev-icon-bg1);color:var(--dev-icon-color);font-size:.74rem;font-weight:700;white-space:nowrap}
 .device-list{display:flex;flex-direction:column}
 .device-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px 12px;padding:12px 0}
 .device-row + .device-row{border-top:1px solid var(--dev-row-border)}
@@ -469,6 +470,7 @@ html[data-theme="dark"]{--dev-row-border:#30363d;--dev-icon-bg1:#172554;--dev-ic
 .blocked-section{max-width:760px;margin:18px auto 0}
 .blocked-card{padding-top:14px}
 .device-section-head{display:flex;align-items:center;gap:8px;margin:0 0 4px}
+.devices-card .device-section-head{margin-top:6px}
 .device-section-head h3{margin:0;font-size:.95rem}
 .blocked-count{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:var(--dev-row-border);color:var(--dev-toggle);font-size:.74rem;font-weight:700}
 .wifi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;max-width:760px;margin:16px auto}

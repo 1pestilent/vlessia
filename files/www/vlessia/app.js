@@ -1,14 +1,14 @@
-import { api } from './api.js?v=2.0.0-9';
-import { toast, openProgress } from './ui.js?v=2.0.0-9';
-import { renderHeader } from './header.js?v=2.0.0-9';
-import { t, getLang } from './i18n.js?v=2.0.0-9';
-import { initTheme } from './theme.js?v=2.0.0-9';
-import * as dashboard from './views/dashboard.js?v=2.0.0-9';
-import * as routing from './views/routing.js?v=2.0.0-9';
-import * as wifi from './views/wifi.js?v=2.0.0-9';
-import * as settings from './views/settings.js?v=2.0.0-9';
-import * as diagnostics from './views/diagnostics.js?v=2.0.0-9';
-import * as devices from './views/devices.js?v=2.0.0-9';
+import { api } from './api.js?v=2.0.0-10';
+import { toast, openProgress } from './ui.js?v=2.0.0-10';
+import { renderHeader } from './header.js?v=2.0.0-10';
+import { t, getLang } from './i18n.js?v=2.0.0-10';
+import { initTheme } from './theme.js?v=2.0.0-10';
+import * as dashboard from './views/dashboard.js?v=2.0.0-10';
+import * as routing from './views/routing.js?v=2.0.0-10';
+import * as wifi from './views/wifi.js?v=2.0.0-10';
+import * as settings from './views/settings.js?v=2.0.0-10';
+import * as diagnostics from './views/diagnostics.js?v=2.0.0-10';
+import * as devices from './views/devices.js?v=2.0.0-10';
 
 initTheme();
 

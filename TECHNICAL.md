@@ -47,6 +47,16 @@ uci commit vlessia
 
 Backup creation/restoration and the apply log are at `/tmp/vlessia-apply.log`.
 
+## Device access control
+
+The **Devices** page lists LAN clients from `/tmp/dhcp.leases` and `/proc/net/arp`. It manages the proxy engine access-control fields:
+
+- `homeproxy.control.lan_proxy_mode` — `disabled`, `listed_only` or `except_listed`;
+- `homeproxy.control.lan_direct_mac_addrs` — devices that bypass the proxy;
+- `homeproxy.control.lan_proxy_mac_addrs` — devices proxied in `listed_only` mode.
+
+When a device is excluded from a disabled policy, the page switches to `except_listed` and adds the MAC there. Turning the last exclusion off restores `disabled`.
+
 ### LuCI
 
 The package adds **Services → Vlessia** (a LuCI view that opens `/cgi-bin/vlessia-form`). The HAPP Subscriptions and proxy engine entries are hidden by default: their menu files are moved to `/usr/share/luci/menu.d/.vlessia-hidden/`, while the packages and their pages remain installed.

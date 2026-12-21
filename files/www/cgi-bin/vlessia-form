@@ -717,6 +717,85 @@ function get_nodes() {
 	return nodes;
 }
 
+function mac_normalize(mac) {
+	let s = trim(mac);
+	s = replace(s, 'A', 'a');
+	s = replace(s, 'B', 'b');
+	s = replace(s, 'C', 'c');
+	s = replace(s, 'D', 'd');
+	s = replace(s, 'E', 'e');
+	s = replace(s, 'F', 'f');
+	return s;
+}
+
+function get_control_macs(option) {
+	let raw = trim(run('uci -q get homeproxy.control.' + option + ' 2>/dev/null'));
+	raw = replace(raw, '\n', ' ');
+	let result = [];
+	let seen = {};
+	for (let item in split(raw, ' ')) {
+		let mac = mac_normalize(item);
+		if (match(mac, /^[0-9a-f]{2}(:[0-9a-f]{2}){5}$/) && !(mac in seen)) {
+			seen[mac] = true;
+			push(result, mac);
+		}
+	}
+	return result;
+}
+
+function get_lan_devices() {
+	let devices = [];
+	let find = function(mac) {
+		for (let device in devices)
+			if (device.mac == mac)
+				return device;
+		return null;
+	};
+	let lease_raw = trim(run('cat /tmp/dhcp.leases 2>/dev/null'));
+	for (let line in split(lease_raw, '\n')) {
+		let parts = split(trim(line), ' ');
+		if (length(parts) < 4)
+			continue;
+		let mac = mac_normalize(parts[1]);
+		if (!match(mac, /^[0-9a-f]{2}(:[0-9a-f]{2}){5}$/) || mac == '00:00:00:00:00:00')
+			continue;
+		let name = (parts[3] == '*' || parts[3] == '') ? '' : parts[3];
+		let device = find(mac);
+		if (device) {
+			device.ip = parts[2];
+			device.name = name;
+		} else {
+			push(devices, { mac: mac, ip: parts[2], name: name });
+		}
+	}
+	let lanif = trim(run('uci -q get network.lan.device 2>/dev/null'));
+	if (!length(lanif))
+		lanif = 'br-lan';
+	let arp = trim(run('cat /proc/net/arp 2>/dev/null'));
+	for (let line in split(arp, '\n')) {
+		let parts = split(trim(line), ' ');
+		if (length(parts) < 6 || parts[5] != lanif)
+			continue;
+		let mac = mac_normalize(parts[3]);
+		if (!match(mac, /^[0-9a-f]{2}(:[0-9a-f]{2}){5}$/) || mac == '00:00:00:00:00:00')
+			continue;
+		let device = find(mac);
+		if (device) {
+			if (!length(device.ip))
+				device.ip = parts[0];
+		} else {
+			push(devices, { mac: mac, ip: parts[0], name: '' });
+		}
+	}
+	return devices;
+}
+
+function set_control_macs(option, list) {
+	run('uci -q delete homeproxy.control.' + option + ' 2>&1');
+	for (let mac in list)
+		run('uci -q add_list homeproxy.control.' + option + '=' + sh_quote(mac) + ' 2>&1');
+}
+
 function get_main_node() {
 	return trim(run('uci -q get homeproxy.config.main_node 2>/dev/null'));
 }
@@ -1490,6 +1569,12 @@ if (action == 'state') {
 		authed: true,
 		hp: { running: hp.running, enabled: hp.enabled },
 		nodes: nodes,
+		devices: get_lan_devices(),
+		access: {
+			mode: trim(run('uci -q get homeproxy.control.lan_proxy_mode 2>/dev/null')) || 'disabled',
+			direct_macs: get_control_macs('lan_direct_mac_addrs'),
+			proxy_macs: get_control_macs('lan_proxy_mac_addrs')
+		},
 		subscriptions: subs,
 		routes: get_custom_routes(),
 		mode: { id: route_mode, title: routing_mode_title(route_mode), modes: routing_modes() },
@@ -1958,6 +2043,62 @@ if (action == 'set_update_schedule') {
 		finish('Не удалось сохранить расписания обновлений.', 'error');
 	run('/root/vlessia-apply.sh >/dev/null 2>&1');
 	finish('Расписания обновлений сохранены.', 'ok');
+	exit(0);
+}
+
+if (action == 'set_device_vpn') {
+	let mac = mac_normalize(form.mac || '');
+	if (!match(mac, /^[0-9a-f]{2}(:[0-9a-f]{2}){5}$/))
+		finish('Некорректный MAC-адрес устройства.', 'error');
+	let enabled = (form.enabled == '1' || form.enabled == 'true' || form.enabled == 'on' || form.enabled == 'yes');
+	let mode = trim(run('uci -q get homeproxy.control.lan_proxy_mode 2>/dev/null')) || 'disabled';
+	let direct = get_control_macs('lan_direct_mac_addrs');
+	let proxy = get_control_macs('lan_proxy_mac_addrs');
+
+	if (mode == 'listed_only') {
+		let found = false;
+		for (let item in proxy)
+			if (item == mac)
+				found = true;
+		if (enabled) {
+			if (!found)
+				push(proxy, mac);
+		} else {
+			let next = [];
+			for (let item in proxy)
+				if (item != mac)
+					push(next, item);
+			proxy = next;
+		}
+		set_control_macs('lan_proxy_mac_addrs', proxy);
+	} else {
+		if (mode != 'except_listed' && !enabled) {
+			mode = 'except_listed';
+			direct = [];
+		}
+		if (mode == 'except_listed') {
+			let found = false;
+			for (let item in direct)
+				if (item == mac)
+					found = true;
+			if (enabled) {
+				let next = [];
+				for (let item in direct)
+					if (item != mac)
+						push(next, item);
+				direct = next;
+			} else if (!found) {
+				push(direct, mac);
+			}
+			if (!length(direct))
+				mode = 'disabled';
+		}
+		run('uci -q set homeproxy.control.lan_proxy_mode=' + sh_quote(mode) + ' 2>&1');
+		set_control_macs('lan_direct_mac_addrs', direct);
+	}
+	run('uci commit homeproxy 2>&1');
+	run('/etc/init.d/homeproxy reload >/dev/null 2>&1');
+	finish(enabled ? 'Устройство добавлено в VPN.' : 'Устройство исключено из VPN.', 'ok');
 	exit(0);
 }
 

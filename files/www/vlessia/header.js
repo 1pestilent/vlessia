@@ -1,6 +1,6 @@
-import { esc } from './utils.js?v=2.0.0';
-import { icon, flag } from './icons.js?v=2.0.0';
-import { t, getLang, setLang, modeInfo } from './i18n.js?v=2.0.0';
+import { esc } from './utils.js?v=2.0.0-1';
+import { icon, flag } from './icons.js?v=2.0.0-1';
+import { t, getLang, setLang, modeInfo } from './i18n.js?v=2.0.0-1';
 
 const GEAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
 	+ '<circle cx="12" cy="12" r="3"></circle>'
@@ -34,6 +34,7 @@ export function renderHeader(ctx) {
 		+ '<div class="more-menu-body">'
 		+ '<div class="more-menu-label">' + t('Разделы') + '</div>'
 		+ item('data-header-nav="routing"', 'route', t('Маршрутизация'), '<span class="menu-item-value">' + esc(mode) + '</span>')
+		+ item('data-header-nav="devices"', 'devices', t('Устройства'))
 		+ item('data-header-nav="settings"', 'gear', t('Настройки'))
 		+ item('data-header-nav="diagnostics"', 'activity', t('Диагностика'))
 		+ '<div class="more-menu-label">' + t('Сессия') + '</div>'

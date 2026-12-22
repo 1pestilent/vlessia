@@ -1,5 +1,5 @@
-import { t, resultMessage } from '../i18n.js?v=2.0.1-2';
-import { icon } from '../icons.js?v=2.0.1-2';
+import { t, resultMessage } from '../i18n.js?v=2.0.1-3';
+import { icon } from '../icons.js?v=2.0.1-3';
 
 export function mount(root, ctx) {
 	const adblock = ctx.state.adblock || { enabled: false, domains: 0, updated: '' };
@@ -12,7 +12,7 @@ export function mount(root, ctx) {
 
 	root.innerHTML = '<div class="view-head">'
 		+ '<button class="btn secondary small" type="button" id="backBtn">' + t('← Назад в панель') + '</button>'
-		+ '<h2>' + t('Adblock') + '</h2></div>'
+		+ '<h2>' + t('Блокировка рекламы') + '</h2></div>'
 		+ '<div class="card adblock-card">'
 		+ '<div class="adblock-head">'
 		+ '<div class="adblock-icon">' + icon('ban') + '</div>'

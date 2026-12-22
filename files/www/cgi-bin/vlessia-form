@@ -955,6 +955,57 @@ function wifi_autostart_enabled() {
 	return !(raw == '0' || raw == 'off' || raw == 'false' || raw == 'no');
 }
 
+function adblock_enabled() {
+	return trim(run('uci -q get vlessia.main.adblock_enabled 2>/dev/null')) == '1';
+}
+
+function dnsmasq_adblock_has() {
+	let raw = trim(run('uci -q get dhcp.@dnsmasq[0].addnhosts 2>/dev/null'));
+	return match(raw, /\/etc\/vlessia-adblock\.hosts/) ? true : false;
+}
+
+function set_dnsmasq_adblock(enabled) {
+	let path = '/etc/vlessia-adblock.hosts';
+	let has = dnsmasq_adblock_has();
+	if (enabled) {
+		if (!has)
+			run('uci -q add_list dhcp.@dnsmasq[0].addnhosts=' + sh_quote(path) + ' 2>&1');
+	} else if (has) {
+		run('uci -q del_list dhcp.@dnsmasq[0].addnhosts=' + sh_quote(path) + ' 2>&1');
+	}
+	run('uci commit dhcp >/dev/null 2>&1');
+	run('/etc/init.d/dnsmasq restart >/dev/null 2>&1');
+}
+
+function update_adblock_list() {
+	let rc = int(trim(run('/root/vlessia-adblock-update.sh >/dev/null 2>&1; echo $?')));
+	if (rc != 0)
+		return false;
+	let count = trim(run('cat /etc/vlessia-adblock.count 2>/dev/null'));
+	if (!length(count) || int(count) < 1)
+		return false;
+	run('uci -q set vlessia.main.adblock_domains=' + sh_quote(count) + ' 2>&1');
+	run('uci -q set vlessia.main.adblock_updated=' + int(trim(run('date +%s'))) + ' 2>&1');
+	run('uci commit vlessia >/dev/null 2>&1');
+	return true;
+}
+
+function get_adblock_state() {
+	let enabled = adblock_enabled();
+	let count = trim(run('uci -q get vlessia.main.adblock_domains 2>/dev/null'));
+	if (!length(count))
+		count = trim(run('cat /etc/vlessia-adblock.count 2>/dev/null'));
+	if (!match(count, /^[0-9]+$/))
+		count = '0';
+	let updated = trim(run('uci -q get vlessia.main.adblock_updated 2>/dev/null'));
+	return {
+		enabled: enabled,
+		active: enabled && dnsmasq_adblock_has(),
+		domains: int(count),
+		updated: updated
+	};
+}
+
 function get_bridge_ports(lanif) {
 	let ports = {};
 	let raw = trim(run('for d in /sys/class/net/' + lanif + '/brif/*; do n=$(basename "$d"); p=$(printf "%d" "$(cat "$d/port_no" 2>/dev/null)" 2>/dev/null); echo "$p $n"; done'));
@@ -1821,6 +1872,7 @@ if (action == 'state') {
 		wired_clients: get_wired_clients(),
 		wifi: get_wifi_settings(),
 		wifi_autostart: wifi_autostart_enabled(),
+		adblock: get_adblock_state(),
 		blocked_wifi: get_blocked_wifi_devices(),
 		access: {
 			mode: trim(run('uci -q get homeproxy.control.lan_proxy_mode 2>/dev/null')) || 'disabled',
@@ -2474,6 +2526,31 @@ if (action == 'set_wifi_autostart') {
 	if (length(out))
 		finish('Не удалось сохранить автозапуск Wi-Fi.', 'error');
 	finish(enabled ? 'Автозапуск Wi-Fi включён.' : 'Автозапуск Wi-Fi выключен.', 'ok');
+	exit(0);
+}
+
+if (action == 'set_adblock') {
+	let enabled = (form.enabled == '1' || form.enabled == 'true' || form.enabled == 'on' || form.enabled == 'yes');
+	if (enabled) {
+		let count = int(trim(run('uci -q get vlessia.main.adblock_domains 2>/dev/null')));
+		if (count < 1) {
+			if (!update_adblock_list())
+				finish('Не удалось загрузить список рекламы.', 'error');
+		}
+	}
+	run('uci -q set vlessia.main.adblock_enabled=' + (enabled ? '1' : '0') + ' 2>&1');
+	run('uci commit vlessia >/dev/null 2>&1');
+	set_dnsmasq_adblock(enabled);
+	finish(enabled ? 'Блокировка рекламы включена.' : 'Блокировка рекламы выключена.', 'ok');
+	exit(0);
+}
+
+if (action == 'update_adblock') {
+	if (!update_adblock_list())
+		finish('Не удалось обновить список рекламы.', 'error');
+	if (adblock_enabled())
+		set_dnsmasq_adblock(true);
+	finish('Список рекламы обновлён.', 'ok');
 	exit(0);
 }
 

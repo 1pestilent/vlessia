@@ -67,6 +67,10 @@ The **Wi-Fi** page reads AP and radio sections from `/etc/config/wireless`. Savi
 
 `vlessia.main.wifi_autostart` controls the boot-time behavior. `/root/vlessia-wifi-autostart.sh` runs from `/etc/init.d/vlessia`: when enabled, it brings up configured radios that are not up; when disabled, it takes Wi-Fi down after boot. The toggle does not restart Wi-Fi immediately.
 
+## Adblock
+
+Adblock uses dnsmasq. `/root/vlessia-adblock-update.sh` downloads the StevenBlack hosts list, converts it into `/etc/vlessia-adblock.hosts`, and stores the domain count in `/etc/vlessia-adblock.count`. Enabling adds that file to the `dhcp.@dnsmasq[0].addnhosts` list and restarts dnsmasq; disabling removes the entry. State is stored in `vlessia.main.adblock_enabled`, `adblock_domains` and `adblock_updated`.
+
 
 ### LuCI
 

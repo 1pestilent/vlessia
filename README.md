@@ -13,6 +13,7 @@ Vlessia is a web panel for managing VLESS VPN subscriptions and servers on OpenW
 - VPN on/off, autostart and restart;
 - scheduled router reboot and subscription/traffic updates;
 - diagnostics, external IP check and apply log;
+- DNS adblock with downloadable rule lists and manual updates;
 - Russian and English interface;
 - auto, light and dark themes.
 

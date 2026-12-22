@@ -513,3 +513,16 @@ html[data-theme="dark"]{--dev-row-border:#30363d;--dev-icon-bg1:#172554;--dev-ic
 .device-row{grid-template-columns:auto minmax(0,1fr)}
 .device-actions{grid-column:2;grid-row:2;justify-content:flex-start}
 }
+
+.adblock-card{max-width:640px;margin:16px auto}
+.adblock-head{display:flex;align-items:center;gap:12px}
+.adblock-icon{flex:none;width:46px;height:46px;border-radius:14px;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,var(--dev-icon-bg1),var(--dev-icon-bg2));color:var(--dev-icon-color)}
+.adblock-icon svg{width:22px;height:22px}
+.adblock-copy{flex:1;min-width:0}
+.adblock-title{font-weight:700;font-size:1rem}
+.adblock-stats{display:flex;gap:12px;flex-wrap:wrap;margin-top:14px}
+.adblock-stat{flex:1;min-width:140px;padding:10px 12px;border:1px solid var(--dev-row-border);border-radius:10px}
+.adblock-stat span{display:block;font-size:.72rem;color:var(--dev-meta);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.adblock-stat b{display:block;margin-top:3px;font-size:.95rem;word-break:break-word}
+.adblock-actions{display:flex;justify-content:flex-end;margin-top:14px}
+.adblock-actions .btn{margin:0}

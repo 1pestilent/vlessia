@@ -1,14 +1,15 @@
-import { api } from './api.js?v=2.0.1-1';
-import { toast, openProgress } from './ui.js?v=2.0.1-1';
-import { renderHeader } from './header.js?v=2.0.1-1';
-import { t, getLang } from './i18n.js?v=2.0.1-1';
-import { initTheme } from './theme.js?v=2.0.1-1';
-import * as dashboard from './views/dashboard.js?v=2.0.1-1';
-import * as routing from './views/routing.js?v=2.0.1-1';
-import * as wifi from './views/wifi.js?v=2.0.1-1';
-import * as settings from './views/settings.js?v=2.0.1-1';
-import * as diagnostics from './views/diagnostics.js?v=2.0.1-1';
-import * as devices from './views/devices.js?v=2.0.1-1';
+import { api } from './api.js?v=2.0.1-2';
+import { toast, openProgress } from './ui.js?v=2.0.1-2';
+import { renderHeader } from './header.js?v=2.0.1-2';
+import { t, getLang } from './i18n.js?v=2.0.1-2';
+import { initTheme } from './theme.js?v=2.0.1-2';
+import * as dashboard from './views/dashboard.js?v=2.0.1-2';
+import * as routing from './views/routing.js?v=2.0.1-2';
+import * as wifi from './views/wifi.js?v=2.0.1-2';
+import * as settings from './views/settings.js?v=2.0.1-2';
+import * as diagnostics from './views/diagnostics.js?v=2.0.1-2';
+import * as devices from './views/devices.js?v=2.0.1-2';
+import * as adblock from './views/adblock.js?v=2.0.1-2';
 
 initTheme();
 
@@ -21,6 +22,7 @@ const routes = {
 	'routing': { title: 'маршрутизация', view: routing },
 	'wifi': { title: 'Wi-Fi', view: wifi },
 	'devices': { title: 'устройства', view: devices },
+	'adblock': { title: 'Adblock', view: adblock },
 	'settings': { title: 'настройки', view: settings },
 	'diagnostics': { title: 'диагностика', view: diagnostics }
 };
